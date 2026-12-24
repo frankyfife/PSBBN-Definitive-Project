@@ -493,6 +493,37 @@ mapper_probe() {
     MAPPER="$(platform_mapper_prefix "$DEVICE_CUT")"
 }
 
+# PFS Shell formats a new EXT2 partition as if it were one piece. When APA has to split the
+# partition into several pieces, each piece loses room for its own header, the file system ends
+# up larger than the partition, and neither Linux on the PC nor PS2 Linux can mount it.
+# Such a file system holds no data yet, so it is created again in the size that fits.
+# A partition made in this run that has no file system at all is treated the same way.
+repair_ext2_size() {
+    local name="$1" is_new="$2"
+    local dev="${MAPPER}${name}" header fs_blocks fs_block_size dev_bytes
+    [ -e "$dev" ] || return 0
+
+    header=$(sudo dumpe2fs -h "$dev" 2>/dev/null)
+    fs_blocks=$(awk -F: '/^Block count:/ {gsub(/[^0-9]/, "", $2); print $2}' <<< "$header")
+    fs_block_size=$(awk -F: '/^Block size:/ {gsub(/[^0-9]/, "", $2); print $2}' <<< "$header")
+    dev_bytes=$(sudo blockdev --getsize64 "$dev" 2>/dev/null)
+
+    if [[ -n "$fs_blocks" && -n "$fs_block_size" && -n "$dev_bytes" ]]; then
+        (( fs_blocks * fs_block_size > dev_bytes )) || return 0
+        echo "File system on $name is larger than the partition ($fs_blocks x $fs_block_size > $dev_bytes). Creating it again." >> "${LOG_FILE}"
+    elif [[ "$is_new" == "yes" && -z "$fs_blocks" ]]; then
+        echo "New partition $name has no file system. Creating it." >> "${LOG_FILE}"
+    else
+        return 0
+    fi
+
+    if ! sudo mke2fs -q -F -t ext2 -b 4096 -I 128 -O ^large_file,^dir_index,^extent,^huge_file,^flex_bg,^has_journal,^ext_attr,^resize_inode "$dev" >>"${LOG_FILE}" 2>&1; then
+        echo "[X] Error: Failed to create filesystem ${name}." >> "${LOG_FILE}"
+        error_msg "${UI_TEXT[ERROR_MOUNT_1]} ${name}."
+        return 1
+    fi
+}
+
 mount_cfs() {
   for PARTITION_NAME in "${LINUX_PARTITIONS[@]}"; do
     MOUNT_PATH="${STORAGE_DIR}/${PARTITION_NAME}"
@@ -745,6 +776,7 @@ downoad_latest_file() {
 
 # Function for Option 1 - Install PS2 Linux
 option_one() {
+    local new_linux3="no" new_home="no"
     echo "########################################################################################################" >> "${LOG_FILE}"
     echo "Install PS2 Linux:" >> "${LOG_FILE}"
     LINUX_SPLASH
@@ -893,10 +925,12 @@ option_one() {
 
         if [ "$linux3" != "yes" ]; then
             COMMANDS+="mkpart __linux.3 2048M EXT2\n"
+            new_linux3="yes"
         fi
 
         if [ -n "$home_gb" ]; then
             COMMANDS+="mkpart __linux.10 ${home_mb}M EXT2\n"
+            new_home="yes"
         fi
 
         COMMANDS+="exit"
@@ -908,11 +942,17 @@ option_one() {
     echo "Installing PS2 Linux..." >> "${LOG_FILE}"
     echo -n "${UI_TEXT[PS2_LINUX_10]}"
 
-    LINUX_PARTITIONS=("__linux.3" )
+    LINUX_PARTITIONS=("__linux.3" "__linux.10")
     APA_PARTITIONS=("__system" "__sysconf" )
 
     clean_up   && \
     mapper_probe || return 1
+
+    repair_ext2_size "__linux.3" "$new_linux3"   && \
+    repair_ext2_size "__linux.10" "$new_home"    || { clean_up; return 1; }
+
+    # Only the system partition is mounted here; the home partition is left alone.
+    LINUX_PARTITIONS=("__linux.3" )
 
     mount_cfs    && \
     mount_pfs    || return 1

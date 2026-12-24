@@ -88,11 +88,16 @@ those games do not appear in the PSBBN menu.
 
 Tested on Windows 11 with WSL 2.6, on a virtual disk and on a real 1 TB SSD over USB: headless
 install (PSBBN and HOSDMenu only), system update, game installation (PS2 CD/DVD, PS1),
-hide/show, music/movie/photo transfer, button layout, screen size, language and cache, the
-app's background jobs, and the first-run setup of a fresh WSL distribution.
+hide/show, music/movie/photo transfer, button layout, screen size, language, cache and the
+PS2 Linux installation, the app's background jobs, and the first-run setup of a fresh WSL
+distribution.
 
-Not tested yet: a successful PS2 Linux installation (only its "not enough space" path), and
-the results on a real console for media and extras.
+Not tested yet: the results on a real console for media, extras and PS2 Linux.
+
+This fork also fixes a fault of the PS2 Linux installer: when APA has to split the new Linux
+partitions into several pieces, the file system PFS Shell creates is larger than the partition
+and cannot be mounted ("Failed to mount __linux.3 partition"). `scripts/Extras.sh` now detects
+that case and creates the file system again in the size that fits.
 
 ---
 
