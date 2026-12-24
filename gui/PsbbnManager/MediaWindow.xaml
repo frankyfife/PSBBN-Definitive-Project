@@ -1,0 +1,64 @@
+<Window x:Class="PsbbnManager.MediaWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:PsbbnManager"
+        Title="{l:T De=Musik\, Filme und Fotos, En=Music\, movies and photos}" Width="680" SizeToContent="Height"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource AppWindow}">
+    <StackPanel Margin="26,22,26,22">
+        <TextBlock Text="{l:T De=Musik\, Filme und Fotos übertragen, En=Transfer music\, movies and photos}" Style="{StaticResource H1}"/>
+        <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource Muted}" Margin="0,6,0,16"
+                   Text="{l:T De=Ordner oder Dateien auf die Felder ziehen. Alles wird für die PS2 umgewandelt und erscheint danach in den PSBBN-Kanälen., En=Drag folders or files onto the fields. Everything is converted for the PS2 and then appears in the PSBBN channels.}"/>
+
+        <ItemsControl x:Name="Sources">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type l:MediaSource}">
+                    <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8"
+                            Padding="16,12" Margin="0,0,0,10" AllowDrop="True" Drop="OnSourceDrop" DragOver="OnSourceDragOver" Tag="{Binding}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"/>
+                                <TextBlock Text="{Binding Hint}" Style="{StaticResource Label}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Status}" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasContent}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource Good}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,0,0">
+                                <Button Content="{l:T De=Ordner wählen …, En=Choose folder …}" Click="OnChooseClick" Tag="{Binding}" Padding="12,5"/>
+                                <Button Content="{l:T De=Leeren, En=Clear}" Click="OnClearClick" Tag="{Binding}" Padding="12,5" Margin="0,6,0,0"
+                                        Visibility="{Binding HasContent, Converter={StaticResource Vis}}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="14,11" Margin="0,4,0,0">
+            <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource Muted}"
+                       Text="{l:T De=Deine Dateien bleiben unverändert auf dem PC. Filme umzuwandeln dauert lange; rechne mit etwa der halben Spieldauer. Windows fragt gleich nach Administratorrechten., En=Your files stay unchanged on the PC. Converting movies takes long; expect about half the running time. Windows will ask for administrator permission.}"/>
+        </Border>
+
+        <Grid Margin="0,20,0,0">
+            <Button Content="{l:T De=Musik auf der PS2 löschen …, En=Erase the music on the PS2 …}" HorizontalAlignment="Left"
+                    Style="{StaticResource DangerButton}" Click="OnEraseMusicClick"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="{l:T De=Abbrechen, En=Cancel}" IsCancel="True" MinWidth="110" Margin="0,0,8,0"/>
+                <Button x:Name="StartButton" Content="{l:T De=Übertragen, En=Transfer}" Style="{StaticResource Primary}"
+                        Click="OnStartClick" MinWidth="150" IsEnabled="False"/>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</Window>

@@ -260,6 +260,7 @@ display_menu() {
 }
 
 error_msg() {
+  HEADLESS_ERRORS=$((HEADLESS_ERRORS + 1))
   error_1="$1"
   error_2="$2"
   error_3="$3"
@@ -798,7 +799,7 @@ option_one() {
                     printf "==============================================================================================================\n\n"
                 fi
                 
-                read -rp "${UI_TEXT[PS2_LINUX_6]} (y/n): " answer
+                ask LINUX_REINSTALL answer "${UI_TEXT[PS2_LINUX_6]} (y/n): "
                 case "$answer" in
                     [Yy])
                         break
@@ -865,7 +866,7 @@ option_one() {
             printf '%s\n' "${UI_TEXT[PS2_LINUX_9]}"
             printf '%s\n\n' "${UI_TEXT[PARTITION_SIZE_1]} $free_space GB"
 
-            read -rp "${UI_TEXT[PARTITION_SIZE_2]} " home_gb
+            ask LINUX_HOME_GB home_gb "${UI_TEXT[PARTITION_SIZE_2]} "
 
             if [[ ! "$home_gb" =~ ^[0-9]+$ ]]; then
                 echo
@@ -1014,7 +1015,7 @@ option_two() {
         printf "%*s%s\n\n" "$padding" "2) " "${UI_TEXT[REASSIGN_BUTTONS_3]}"
         printf "%*s%s\n\n" "$padding" "b) " "${UI_TEXT[MENU_BACK]}"
         printf "%*s%s " "$((padding - 3))" "" "${UI_TEXT[MENU_PROMPT]}"
-        read -rp "" choice
+        ask BUTTONS choice ""
 
         case "$choice" in
             1|2|b|B)
@@ -1212,7 +1213,7 @@ option_three() {
         printf "%*s%s\n\n" "$padding" "9) " "${UI_TEXT[CHANGE_LANGUAGE_9]}"
         printf "%*s%s\n\n" "$padding" "b) " "${UI_TEXT[MENU_BACK]}"
         printf "%*s%s " "$((padding - 3))" "" "${UI_TEXT[MENU_PROMPT]}"
-        read -rp "" choice
+        ask LANGUAGE choice ""
 
         case "$choice" in
             1)
@@ -1556,7 +1557,7 @@ option_four() {
         printf "%*s%s\n\n" "$padding" "3) " "16:9"
         printf "%*s%s\n\n" "$padding" "b) " "${UI_TEXT[MENU_BACK]}"
         printf "%*s%s " "$((padding - 3))" "" "${UI_TEXT[MENU_PROMPT]}"
-        read -rp "" choice
+        ask SCREEN choice ""
 
         case "$choice" in
             1)
@@ -1782,6 +1783,30 @@ if ! sudo rm -rf "${STORAGE_DIR}"; then
     echo "[X] Error: Failed to delete: $STORAGE_DIR" >> "${LOG_FILE}"
     error_msg "${UI_TEXT[ERROR_DELETE]} $STORAGE_DIR"
     exit 1
+fi
+
+# Headless: run the tasks listed in PSBBN_EXTRAS (comma separated: linux, buttons, language, screen, cache) and leave
+if [[ "$HEADLESS" == "1" ]]; then
+    extras_rc=0
+    extras_errors=$HEADLESS_ERRORS
+    IFS=',' read -ra extras_tasks <<< "${PSBBN_EXTRAS:-}"
+    [[ ${#extras_tasks[@]} -eq 0 ]] && { echo "@@PSBBN:error:PSBBN_EXTRAS is empty"; exit 2; }
+    for extras_task in "${extras_tasks[@]}"; do
+        echo "@@PSBBN:extras:${extras_task}"
+        case "$extras_task" in
+            linux)    option_one ;;
+            buttons)  option_two ;;
+            language) option_three ;;
+            screen)   option_four ;;
+            cache)    option_five ;;
+            *) echo "@@PSBBN:error:Unknown extras task: ${extras_task}"; extras_rc=2 ;;
+        esac
+        if (( HEADLESS_ERRORS > extras_errors )); then
+            extras_rc=1
+            extras_errors=$HEADLESS_ERRORS
+        fi
+    done
+    exit "$extras_rc"
 fi
 
 # Main loop

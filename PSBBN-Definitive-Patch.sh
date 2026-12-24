@@ -108,6 +108,11 @@ if [[ "$1" == "-wsl" ]]; then
     done
 fi
 
+# A front end can pass the folder through the environment instead, which avoids quoting problems
+if [[ -z "$path_arg" && -n "${PSBBN_PATH:-}" ]]; then
+    path_arg="${PSBBN_PATH%/}"
+fi
+
 # Get system locale if $SYS_LANG is not already set
 if [[ -z "$SYS_LANG" ]]; then
     SYS_LANG="${LANG:-$(locale 2>/dev/null | awk -F= '/^LANG=/{print $2}')}"
@@ -1009,6 +1014,8 @@ if [[ "$HEADLESS" == "1" ]]; then
         hosdmenu) option_two ;;
         update)   option_three ;;
         games)    option_four ;;
+        media)    option_five ;;
+        extras)   option_six ;;
         *)
             echo "@@PSBBN:error:Unknown or missing PSBBN_ACTION: ${PSBBN_ACTION:-}"
             exit 2

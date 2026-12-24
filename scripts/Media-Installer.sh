@@ -275,6 +275,7 @@ display_menu() {
 }
 
 error_msg() {
+  HEADLESS_ERRORS=$((HEADLESS_ERRORS + 1))
   error_1="$1"
   error_2="$2"
   error_3="$3"
@@ -1023,7 +1024,7 @@ option_two() {
           echo "${UI_TEXT[WARN_MOVIE_INSTALLER_5]}"
           echo
           while true; do
-            read -rp "${UI_TEXT[WARN_MOVIE_INSTALLER_6]} (y/n):" CONVERT
+            ask_each MOVIE_TOO_LONG CONVERT "${UI_TEXT[WARN_MOVIE_INSTALLER_6]} (y/n):"
             case "$CONVERT" in
             [Yy])
                 break
@@ -1694,7 +1695,7 @@ option_five() {
     center_text "${UI_TEXT[MUSIC_INI_3]}"
     printf '\n  %s\n\n' "$text"
     printf "==============================================================================================================\n\n"
-    read -rp "${UI_TEXT[MUSIC_INI_1]} (y/n): " answer
+    ask MUSIC_INIT answer "${UI_TEXT[MUSIC_INI_1]} (y/n): "
     case "$answer" in
       [Yy])
           break
@@ -1829,6 +1830,29 @@ elif [[ "$(printf '%s\n' "$lower_bound" "$psbbn_version" | sort -V | head -n1)" 
 fi
 
 UNMOUNT_OPL
+
+# Headless: run the tasks listed in PSBBN_MEDIA (comma separated: music, movie, photo, init_music) and leave
+if [[ "$HEADLESS" == "1" ]]; then
+    media_rc=0
+    media_errors=$HEADLESS_ERRORS
+    IFS=',' read -ra media_tasks <<< "${PSBBN_MEDIA:-}"
+    [[ ${#media_tasks[@]} -eq 0 ]] && { echo "@@PSBBN:error:PSBBN_MEDIA is empty"; exit 2; }
+    for media_task in "${media_tasks[@]}"; do
+        echo "@@PSBBN:media:${media_task}"
+        case "$media_task" in
+            init_music) option_five ;;
+            music)      option_one ;;
+            movie)      option_two ;;
+            photo)      option_three ;;
+            *) echo "@@PSBBN:error:Unknown media task: ${media_task}"; media_rc=2 ;;
+        esac
+        if (( HEADLESS_ERRORS > media_errors )); then
+            media_rc=1
+            media_errors=$HEADLESS_ERRORS
+        fi
+    done
+    exit "$media_rc"
+fi
 
 # Main loop
 

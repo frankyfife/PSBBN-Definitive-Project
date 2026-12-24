@@ -155,6 +155,23 @@ public static class Jobs
                 return new JobProgress { Progress = (current, total) };
             return new JobProgress();
         }
+        if (line.StartsWith("@@PSBBN:media:") || line.StartsWith("@@PSBBN:extras:"))
+        {
+            string step = line[(line.LastIndexOf(':') + 1)..] switch
+            {
+                "music" => L.T("Musik wird übertragen …", "Transferring music …"),
+                "movie" => L.T("Filme werden umgewandelt und übertragen …", "Converting and transferring movies …"),
+                "photo" => L.T("Fotos werden übertragen …", "Transferring photos …"),
+                "init_music" => L.T("Musik-Sammlung wird geleert …", "Emptying the music collection …"),
+                "buttons" => L.T("Tastenbelegung wird geändert …", "Changing the button layout …"),
+                "screen" => L.T("Bildformat wird geändert …", "Changing the screen size …"),
+                "language" => L.T("Sprache wird geändert …", "Changing the language …"),
+                "cache" => L.T("Cache wird geleert …", "Clearing the cache …"),
+                "linux" => L.T("PS2 Linux wird installiert …", "Installing PS2 Linux …"),
+                _ => "",
+            };
+            return step.Length > 0 ? new JobProgress { Step = step } : new JobProgress();
+        }
         if (line.StartsWith("@@")) return new JobProgress(); // other machine lines are not for people
         if (line.StartsWith("[X]")) return new JobProgress { Error = line[3..].Trim(), Line = line };
         return new JobProgress { Line = line };

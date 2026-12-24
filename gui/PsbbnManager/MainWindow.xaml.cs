@@ -88,7 +88,7 @@ public sealed class MainViewModel : Observable
     {
         foreach (var name in new[]
                  {
-                     nameof(IsConnected), nameof(HasLibrary), nameof(DriveTitle), nameof(DriveDetail), nameof(UsedFraction),
+                     nameof(IsConnected), nameof(HasPsbbn), nameof(HasLibrary), nameof(DriveTitle), nameof(DriveDetail), nameof(UsedFraction),
                      nameof(SpaceText), nameof(Banner), nameof(EmptyTitle), nameof(EmptyHint),
                  })
             Raise(name);
@@ -106,6 +106,8 @@ public sealed class MainViewModel : Observable
     }
 
     public bool IsConnected => Drive != null;
+    /// <summary>True when the connected drive carries the full PSBBN system (media needs it).</summary>
+    public bool HasPsbbn => Drive is { HasPsbbn: true } && !Drive.Version.StartsWith("HOSDMenu");
     public bool HasLibrary => Drive != null || Offline != null;
 
     public string DriveTitle => Drive != null
@@ -446,18 +448,47 @@ public partial class MainWindow : Window
             L.T("Das PSBBN-System ist auf dem neuesten Stand.", "The PSBBN system is up to date."));
     }
 
-    private async void OnTerminalClick(object sender, RoutedEventArgs e)
+    private async void OnMediaClick(object sender, RoutedEventArgs e)
     {
         var disk = CurrentDisk();
         if (disk == null) return;
-        bool ok = Dialogs.Confirm(this, L.T("Klassisches Menü öffnen?", "Open the classic menu?"),
-            L.T("Musik, Filme, Fotos und die Extras werden noch über das ursprüngliche Textmenü verwaltet. Es öffnet sich in einem eigenen Fenster; solange es offen ist, ist die Festplatte in Windows nicht sichtbar.",
-                "Music, movies, photos and the extras are still managed with the original text menu. It opens in its own window; while it is open, the drive is not visible in Windows."),
-            L.T("Öffnen", "Open"));
-        if (!ok) return;
+        var media = new MediaWindow(disk, _settings) { Owner = this };
+        if (media.ShowDialog() != true || media.Job == null) return;
 
-        await RunJobAsync(Jobs.Create("terminal", disk, _settings), L.T("Klassisches Menü", "Classic menu"),
-            L.T("Das Menü wurde geschlossen.", "The menu was closed."));
+        bool erase = media.Job.Variables["PSBBN_MEDIA"] == "init_music";
+        try
+        {
+            await RunJobAsync(media.Job,
+                erase ? L.T("Musik wird gelöscht", "Erasing the music") : L.T("Medien werden übertragen", "Transferring media"),
+                erase ? L.T("Die Musik-Sammlung auf der PS2 ist jetzt leer.", "The music collection on the PS2 is now empty.")
+                    : L.T("Musik, Filme und Fotos sind übertragen und erscheinen in den PSBBN-Kanälen.",
+                        "Music, movies and photos are transferred and appear in the PSBBN channels."));
+        }
+        finally
+        {
+            try { MediaStaging.Clean(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    private async void OnExtrasClick(object sender, RoutedEventArgs e)
+    {
+        var disk = CurrentDisk();
+        if (disk == null) return;
+        var extras = new ExtrasWindow(disk, _settings) { Owner = this };
+        if (extras.ShowDialog() != true) return;
+
+        if (extras.OpenClassicMenu)
+        {
+            // The original text menu, in its own console window. The drive is away from Windows while it is open.
+            await RunJobAsync(Jobs.Create("terminal", disk, _settings), L.T("Klassisches Menü", "Classic menu"),
+                L.T("Das Menü wurde geschlossen.", "The menu was closed."));
+            return;
+        }
+
+        if (extras.Job != null)
+            await RunJobAsync(extras.Job, L.T("Einstellungen werden angewendet", "Applying the settings"),
+                L.T("Die Einstellungen sind auf der Festplatte gespeichert.", "The settings are saved on the drive."));
     }
 
     private async void OnSetupClick(object sender, RoutedEventArgs e)

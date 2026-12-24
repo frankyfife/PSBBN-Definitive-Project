@@ -81,7 +81,7 @@ public partial class SetupWindow : Window
             return Math.Max(0, (capacity - 6144 - 6528) / 1024);
         }
         long available = Math.Min(sizeMb / 2, 2098208);
-        return Math.Max(0, (available - 2048 - 6528) / 1024);
+        return Math.Max(0, (available - 2816 - 6528) / 1024);
     }
 
     private static bool Number(TextBox box, out long value) =>

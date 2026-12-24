@@ -282,7 +282,7 @@ public sealed class AppSettings
 public sealed class JobSpec
 {
     public string Id { get; set; } = "";
-    /// <summary>games, install, hosdmenu, update or terminal.</summary>
+    /// <summary>games, media, install, hosdmenu, update or terminal.</summary>
     public string Action { get; set; } = "";
     public int DiskNumber { get; set; } = -1;
     public string DiskModel { get; set; } = "";
@@ -291,6 +291,8 @@ public sealed class JobSpec
     public string Language { get; set; } = "eng";
     /// <summary>Answers for the installer, keyed like PSBBN_ANSWER_&lt;KEY&gt;.</summary>
     public Dictionary<string, string> Answers { get; set; } = new();
+    /// <summary>Further variables for the scripts, for example PSBBN_MEDIA or PSBBN_PATH.</summary>
+    public Dictionary<string, string> Variables { get; set; } = new();
     public string Distro { get; set; } = "PSBBN";
     public string RepoUrl { get; set; } = "";
     public string Branch { get; set; } = "";

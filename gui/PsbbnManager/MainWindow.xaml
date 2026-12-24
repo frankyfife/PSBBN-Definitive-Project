@@ -108,13 +108,14 @@
                     </StackPanel>
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="{l:T De=Spiele hinzufügen …, En=Add games …}" Click="OnAddClick" IsEnabled="{Binding IsConnected}" Margin="0,0,8,0"/>
+                    <Button Content="{l:T De=Musik\, Filme\, Fotos …, En=Music\, movies\, photos …}" Click="OnMediaClick" IsEnabled="{Binding HasPsbbn}" Margin="0,0,8,0"/>
                     <Button Content="{l:T De=Neu laden, En=Reload}" Click="OnReloadClick" Margin="0,0,8,0"/>
                     <Button Content="{l:T De=Festplatte einrichten …, En=Set up a drive …}" Click="OnSetupClick" Margin="0,0,8,0"/>
                     <Button x:Name="MoreButton" Content="{l:T De=Mehr, En=More}" Click="OnMoreClick">
                         <Button.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="{l:T De=PSBBN-System aktualisieren …, En=Update the PSBBN system …}" Click="OnUpdateClick" IsEnabled="{Binding IsConnected}"/>
-                                <MenuItem Header="{l:T De=Medien und Extras (klassisches Menü) …, En=Media and extras (classic menu) …}" Click="OnTerminalClick" IsEnabled="{Binding IsConnected}"/>
+                                <MenuItem Header="{l:T De=Einstellungen und Extras …, En=Settings and extras …}" Click="OnExtrasClick" IsEnabled="{Binding IsConnected}"/>
                                 <MenuItem Header="{l:T De=Laufwerk im Explorer öffnen, En=Open the drive in Explorer}" Click="OnOpenDriveClick" IsEnabled="{Binding IsConnected}"/>
                                 <MenuItem Header="{l:T De=Protokolle anzeigen, En=Show logs}" Click="OnLogsClick"/>
                             </ContextMenu>
@@ -190,7 +191,7 @@
                                Style="{StaticResource Body}" Foreground="{StaticResource Muted}" TextAlignment="Center"
                                VerticalAlignment="Center" Margin="40"
                                Visibility="{Binding Selected, Converter={StaticResource NullVis}, ConverterParameter=invert}"/>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" DataContext="{Binding Selected}"
+                    <ScrollViewer x:Name="DetailsScroll" VerticalScrollBarVisibility="Auto" DataContext="{Binding Selected}"
                                   Visibility="{Binding Converter={StaticResource NullVis}}">
                         <StackPanel Margin="22,20,18,24">
                             <Grid>

@@ -18,6 +18,9 @@ public static partial class Helper
     [GeneratedRegex(@"\x1B\[[0-9;?]*[A-Za-z]|\x1B\][^\a]*\a|\x1B[()][A-Z0-9]")]
     private static partial Regex AnsiRegex();
 
+    [GeneratedRegex(@"^\s*(\[[|/\\-]\] |\[\s*\d+%\] \[)")]
+    private static partial Regex SpinnerRegex();
+
     [GeneratedRegex(@"^/[A-Za-z0-9._/\-]+$")]
     private static partial Regex SafePathRegex();
 
@@ -251,6 +254,12 @@ public static partial class Helper
             info.Environment["PSBBN_ANSWER_" + key] = value;
             names.Add("PSBBN_ANSWER_" + key);
         }
+        foreach (var (key, value) in job.Variables)
+        {
+            if (!key.StartsWith("PSBBN_") || !SafeWordRegex().IsMatch(key)) continue;
+            info.Environment[key] = value;
+            names.Add(key);
+        }
         // WSLENV forwards these variables from Windows into the Linux process.
         info.Environment["WSLENV"] = string.Join(":", names.Select(n => n + "/u"));
 
@@ -299,7 +308,8 @@ public static partial class Helper
         while ((line = reader.ReadLine()) != null)
         {
             line = AnsiRegex().Replace(line, "").TrimEnd();
-            if (line.Length > 0) log.Line(line);
+            if (line.Length == 0 || SpinnerRegex().IsMatch(line)) continue; // skip spinner frames and download bars
+            log.Line(line);
         }
     });
 

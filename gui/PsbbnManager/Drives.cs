@@ -88,7 +88,6 @@ public static class Drives
     }
 
     private const string DiskScript = """
-        $ErrorActionPreference = 'Stop'
         $disks = Get-Disk | Sort-Object Number | ForEach-Object {
           $d = $_
           $letters = @(); $psbbn = $false
@@ -118,7 +117,7 @@ public static class Drives
     public static List<DiskInfo> ListDisks()
     {
         var json = RunPowerShell(DiskScript, out var error);
-        if (string.IsNullOrWhiteSpace(json))
+        if (error.Length > 0 || string.IsNullOrWhiteSpace(json))
             throw new InvalidOperationException(
                 L.T("Die Laufwerke konnten nicht aufgelistet werden. ", "Could not list the disks. ") + error);
         return JsonSerializer.Deserialize<List<DiskInfo>>(json) ?? [];
@@ -137,10 +136,24 @@ public static class Drives
         catch (InvalidOperationException) { return null; }
     }
 
+    /// <summary>Runs a PowerShell script and returns what it printed. <paramref name="error"/> is empty on success.</summary>
     public static string RunPowerShell(string script, out string error)
     {
-        var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(
-            "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n" + script));
+        // Failures are reported through the exit code. PowerShell also writes progress records to the
+        // error stream when it is redirected, so "something on stderr" alone does not mean failure.
+        string wrapped = """
+            [Console]::OutputEncoding = [Text.Encoding]::UTF8
+            $ProgressPreference = 'SilentlyContinue'
+            try {
+
+            """ + script + """
+
+            } catch {
+              [Console]::Error.WriteLine('PSERROR:' + $_.Exception.Message)
+              exit 1
+            }
+            """;
+        var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(wrapped));
         var info = new ProcessStartInfo("powershell.exe",
             $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encoded}")
         {
@@ -156,7 +169,14 @@ public static class Drives
         var stderr = process.StandardError.ReadToEndAsync();
         string output = process.StandardOutput.ReadToEnd();
         process.WaitForExit();
-        error = stderr.Result.Trim();
+
+        error = "";
+        if (process.ExitCode != 0)
+        {
+            string text = stderr.Result;
+            int at = text.IndexOf("PSERROR:", StringComparison.Ordinal);
+            error = at >= 0 ? text[(at + 8)..].Trim() : $"PowerShell exit code {process.ExitCode}";
+        }
         return output.Trim();
     }
 }

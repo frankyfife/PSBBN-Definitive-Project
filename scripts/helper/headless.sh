@@ -32,6 +32,11 @@ HEADLESS=0
 
 declare -A _HEADLESS_ASKED
 
+# Counts the errors a script reported with error_msg. The headless task runners of the media installer
+# and the extras use it to tell a failed task from a finished one, because the menu functions
+# themselves do not return a reliable status.
+HEADLESS_ERRORS=0
+
 # ask KEY VARIABLE PROMPT
 # Interactive: shows PROMPT and reads a line into VARIABLE.
 # Headless:    stores $PSBBN_ANSWER_<KEY> in VARIABLE. A missing answer, or one
@@ -72,6 +77,14 @@ if [[ "$HEADLESS" == "1" ]]; then
     # There is no screen to clear.
     clear() { :; }
 fi
+
+# ask_each KEY VARIABLE PROMPT
+#   Like ask, for a question that is legitimately asked once per item (for example once per movie).
+#   The same answer is used every time.
+ask_each() {
+    unset "_HEADLESS_ASKED[$1]"
+    ask "$@"
+}
 
 # find_ps2_drive
 #   Prints the block device of the PS2 drive (the disk that holds the exFAT partition labelled OPL).

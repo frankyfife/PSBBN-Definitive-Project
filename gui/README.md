@@ -25,8 +25,12 @@ everyday jobs: setting up a drive, adding games by drag and drop, and seeing wha
 - **Update the PSBBN system** on the drive.
 - **Offline view** – the library, covers included, is remembered on the PC, so you can still
   browse it while the drive sits in the PS2.
-- Music, movies, photos and the extras still use the original text menu; the app opens it
-  for you (*More → Media and extras*).
+- **Music, movies and photos** – drop folders or single files on the three fields of the
+  media dialog; they are converted for the PS2 and added to the PSBBN channels. Your own files
+  are not changed. The music collection on the drive can be erased from the same dialog.
+- **Settings and extras** (*More → Settings and extras*) – swap the ✕ and ○ buttons, change
+  the screen size and the language of the PS2 interface, clear the artwork cache, install
+  PS2 Linux. The original text menu is still one click away from that dialog.
 
 The window is German on a German Windows and English otherwise.
 
@@ -44,8 +48,10 @@ exFAT games partition (label `OPL`); the app reads and writes that part directly
   offline, attaches it to WSL (`wsl --mount --bare`), runs the scripts and always hands the
   disk back to Windows at the end.
 - The scripts run in a headless mode added by this fork: `PSBBN_HEADLESS=1`,
-  `PSBBN_ACTION=install|hosdmenu|update|games`, answers to the usual questions as
-  `PSBBN_ANSWER_<KEY>` variables, and progress as `@@PSBBN:…` lines. See
+  `PSBBN_ACTION=install|hosdmenu|update|games|media|extras`, answers to the usual questions
+  as `PSBBN_ANSWER_<KEY>` variables, and progress as `@@PSBBN:…` lines. `PSBBN_MEDIA`
+  (`music,movie,photo,init_music`) and `PSBBN_EXTRAS` (`buttons,screen,language,cache,linux`)
+  pick the tasks of the last two actions, `PSBBN_DEVICE` pins the disk. See
   `scripts/helper/headless.sh`. Without these variables the scripts behave exactly as before.
 - The scripts are cloned inside the WSL distribution `PSBBN` to
   `/opt/psbbn-gui/PSBBN-Definitive-Project` on first use.
@@ -80,9 +86,13 @@ those games do not appear in the PSBBN menu.
 
 ## Status
 
-Tested on Windows 11 with WSL 2.6: headless install, game installation (PS2 CD/DVD, PS1),
-hide/show and the app's background jobs, on a virtual disk and on a real 1 TB SSD over USB.
-Not yet covered by the app: media installer and extras (they open in the classic menu).
+Tested on Windows 11 with WSL 2.6, on a virtual disk and on a real 1 TB SSD over USB: headless
+install (PSBBN and HOSDMenu only), system update, game installation (PS2 CD/DVD, PS1),
+hide/show, music/movie/photo transfer, button layout, screen size, language and cache, the
+app's background jobs, and the first-run setup of a fresh WSL distribution.
+
+Not tested yet: a successful PS2 Linux installation (only its "not enough space" path), and
+the results on a real console for media and extras.
 
 ---
 
@@ -96,6 +106,10 @@ PSBBN Manager ist eine Windows-Oberfläche für das PSBBN Definitive Project.
   ein. Windows fragt dabei einmal nach Administratorrechten.
 - **Bibliothek:** zeigt alle Spiele mit Cover, ID, Größe, Artwork und Konfiguration; einzelne
   Spiele lassen sich im PSBBN-Menü ein- und ausblenden oder löschen.
+- **Musik, Filme, Fotos:** Ordner oder Dateien auf die drei Felder ziehen; sie werden für
+  die PS2 umgewandelt und erscheinen in den PSBBN-Kanälen. Die Originale bleiben unverändert.
+- **Einstellungen und Extras:** ✕/○ tauschen, Bildformat, Sprache der PS2-Oberfläche,
+  Cover-Cache leeren, PS2 Linux installieren (*Mehr → Einstellungen und Extras*).
 - **Festplatte einrichten:** geführter Dialog mit Laufwerksauswahl und Speicheraufteilung.
   Das Windows-Laufwerk ist immer gesperrt, eingebaute Laufwerke standardmäßig auch.
 - **Ohne Festplatte:** Die Bibliothek bleibt als gespeicherter Stand sichtbar, solange die

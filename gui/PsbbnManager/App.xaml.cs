@@ -19,6 +19,15 @@ public partial class App : Application
             return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
         }
 
+        DispatcherUnhandledException += (_, error) =>
+        {
+            error.Handled = true;
+            try { File.AppendAllText(Path.Combine(AppSettings.DataDir, "error.log"), $"{DateTime.Now:s} {error.Exception}\n\n"); }
+            catch (IOException) { }
+            if (MainWindow is { IsVisible: true } owner)
+                Dialogs.Error(owner, L.T("Unerwarteter Fehler", "Unexpected error"), error.Exception.Message);
+        };
+
         if (Value("--lang") is { } lang) L.German = lang.StartsWith("de", StringComparison.OrdinalIgnoreCase);
 
         // The elevated helper: no window, just the job.
@@ -31,19 +40,20 @@ public partial class App : Application
 
         Drives.FolderOverride = Value("--root") ?? Environment.GetEnvironmentVariable("PSBBN_GUI_ROOT");
 
-        DispatcherUnhandledException += (_, error) =>
-        {
-            error.Handled = true;
-            try { File.AppendAllText(Path.Combine(AppSettings.DataDir, "error.log"), $"{DateTime.Now:s} {error.Exception}\n\n"); }
-            catch (IOException) { }
-            if (MainWindow is { IsVisible: true } owner)
-                Dialogs.Error(owner, L.T("Unerwarteter Fehler", "Unexpected error"), error.Exception.Message);
-        };
-
         // Scripted import without a window: --copy <result file> <games...>
         if (Value("--copy") is { } report)
         {
             Shutdown(await CopyAsync(report, args));
+            return;
+        }
+
+        // Scripted media staging (used by the tests): --stage-media <job file> --music <dir> --movie <dir> --photo <file or dir>
+        if (Value("--stage-media") is { } stagedJob)
+        {
+            int staged = 1;
+            try { staged = StageMedia(stagedJob, Value("--music"), Value("--movie"), Value("--photo"), Value("--jobfile")); }
+            catch (Exception error) { File.WriteAllText(stagedJob + ".error.txt", error.ToString()); }
+            Shutdown(staged);
             return;
         }
 
@@ -67,6 +77,37 @@ public partial class App : Application
             await window.ReloadAsync();
             await window.ImportAsync(files);
         }
+    }
+
+    private static int StageMedia(string output, string? music, string? movie, string? photo, string? template)
+    {
+        var sources = new[]
+        {
+            new MediaSource("music", "music", "", true, ".mp3", ".m4a", ".flac", ".ogg"),
+            new MediaSource("movie", "movie", "", false, ".mp4", ".mkv", ".avi", ".mov", ".mpg"),
+            new MediaSource("photo", "photo", "", false, ".jpg", ".jpeg", ".png"),
+        };
+        var picks = new[] { music, movie, photo };
+        for (int i = 0; i < 3; i++)
+        {
+            if (picks[i] == null) continue;
+            if (Directory.Exists(picks[i])) sources[i].SetFolder(picks[i]!);
+            else sources[i].AddFiles(picks[i]!.Split('|'));
+        }
+
+        MediaStaging.Prepare(sources);
+        var job = System.Text.Json.JsonSerializer.Deserialize<JobSpec>(File.ReadAllText(template!))!;
+        job.Action = "media";
+        job.Answers = new Dictionary<string, string> { ["MOVIE_TOO_LONG"] = "y" };
+        job.Variables["PSBBN_MEDIA"] = string.Join(",", sources.Where(x => x.HasContent).Select(x => x.Task));
+        job.Variables["PSBBN_PATH"] = MediaStaging.ToLinuxPath(MediaStaging.Root);
+        string dir = Path.GetDirectoryName(output)!;
+        job.Id = "test-media";
+        job.LogPath = Path.Combine(dir, "test-media.log");
+        job.ResultPath = Path.Combine(dir, "test-media.result.json");
+        job.CancelPath = Path.Combine(dir, "test-media.cancel");
+        File.WriteAllText(output, System.Text.Json.JsonSerializer.Serialize(job));
+        return 0;
     }
 
     private static async Task<int> CopyAsync(string report, string[] args)
@@ -113,6 +154,12 @@ public partial class App : Application
         if (select != null)
             vm.Selected = vm.Games.FirstOrDefault(g => g.Title.Contains(select, StringComparison.OrdinalIgnoreCase));
 
+        if (args.Contains("--bottom"))
+        {
+            await Task.Delay(200);
+            main.DetailsScroll.ScrollToEnd();
+        }
+
         Window target = main;
         switch (view)
         {
@@ -121,6 +168,12 @@ public partial class App : Application
                 break;
             case "apply":
                 target = new ApplyWindow(vm, AppSettings.Load()) { Owner = main };
+                break;
+            case "extras":
+                target = new ExtrasWindow(new DiskInfo(), AppSettings.Load()) { Owner = main };
+                break;
+            case "media":
+                target = new MediaWindow(new DiskInfo(), AppSettings.Load()) { Owner = main };
                 break;
             case "import" when vm.Drive != null:
                 target = new ImportWindow(vm.Drive, args.Where(a => File.Exists(a) || Directory.Exists(a)).Where(a => a != Drives.FolderOverride).ToList()) { Owner = main };
