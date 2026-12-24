@@ -20,7 +20,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-[[ -t 0 && -t 1 ]] || exit 1
+[[ "${PSBBN_HEADLESS:-0}" == "1" ]] || [[ -t 0 && -t 1 ]] || exit 1
 
 if [[ "$LAUNCHED_BY_MAIN" != "1" ]]; then
     echo "This script should not be run directly. Please run: PSBBN-Definitive-Patch.sh"
@@ -32,6 +32,7 @@ trap 'echo; exit 130' INT
 TOOLKIT_PATH="$(pwd)"
 SCRIPTS_DIR="${TOOLKIT_PATH}/scripts"
 HELPER_DIR="${SCRIPTS_DIR}/helper"
+. "${HELPER_DIR}/headless.sh"
 ASSETS_DIR="${SCRIPTS_DIR}/assets"
 LANG_DIR="${ASSETS_DIR}/lang"
 SOURCES_LIST="/etc/apt/sources.list"
@@ -63,7 +64,7 @@ error_msg() {
     echo "${UI_TEXT[ERROR_TROUBLE]}"
     echo "${UI_TEXT[TROUBLE_URL]}"
     echo
-    read -n 1 -s -r -p "${UI_TEXT[EXIT_KEY]}"
+    pause_key "${UI_TEXT[EXIT_KEY]}"
     echo
     exit 1
 }

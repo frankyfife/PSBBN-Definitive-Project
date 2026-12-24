@@ -788,6 +788,99 @@ class GameSelector(App):
                 self.update_selected_count()
                 break
 
+# ---------------- HEADLESS EXPORT ----------------
+
+SECTION_IDS = (
+    "ps2", "ps1", "ext", "launchers", "ps1app", "emu", "gme",
+    "dem", "apps", "sys", "dst", "dbg", "rte",
+)
+
+def headless_keys(parts):
+    """Keys a front end can put in the hidden file to hide one title."""
+    title_id = parts[1].strip()
+    media = parts[3].strip()
+    image = parts[4].strip() if len(parts) > 4 else ""
+    keys = [f"ID|{title_id}"]
+
+    if media in ("DVD", "CD"):
+        keys.append(f"PS2|{image}")
+    elif media in ("EMBER", "__.POPS"):
+        keys.append(f"PS1|{image}")
+
+    return [key.casefold() for key in keys]
+
+def export_headless(games_file, exclude_file, hidden_file, max_games, lang):
+    """Write selected.list without showing the selector.
+
+    Titles are hidden by the hidden file when a front end supplies one,
+    otherwise by the exclude file the interactive selector saved earlier.
+    Launchers are always kept, like in the interactive selector.
+    """
+    excluded, section_order = load_exclusions(exclude_file)
+
+    hidden = None
+    if hidden_file and Path(hidden_file).is_file():
+        hidden = {
+            line.strip().casefold()
+            for line in Path(hidden_file)
+            .read_text(encoding="utf-8-sig")
+            .splitlines()
+            if line.strip() and not line.startswith("#")
+        }
+
+    (ps1, ps2, apps, launchers, ext, emu, gme, sys_apps,
+     dst, dbg, ps1app, rte, dem) = parse(load_data(games_file), lang)
+
+    sections = {
+        "ps2": ps2, "ps1": ps1, "ext": ext, "launchers": launchers,
+        "ps1app": ps1app, "emu": emu, "gme": gme, "dem": dem,
+        "apps": apps, "sys": sys_apps, "dst": dst, "dbg": dbg, "rte": rte,
+    }
+
+    section_ids = [s for s in section_order if s in sections]
+    section_ids += [s for s in SECTION_IDS if s not in section_ids]
+
+    limit = max_games if max_games is not None else float("inf")
+    count = len(launchers)
+
+    selected = []
+    rejected = []
+
+    for section_id in section_ids:
+        for _title, line in sections[section_id]:
+            if section_id == "launchers":
+                selected.append(line)
+                continue
+
+            if hidden is not None:
+                is_hidden = any(
+                    key in hidden for key in headless_keys(line.split("|"))
+                )
+            else:
+                is_hidden = line in excluded
+
+            if is_hidden or count >= limit:
+                rejected.append(line)
+            else:
+                selected.append(line)
+                count += 1
+
+    output_file = Path(games_file).parent / "selected.list"
+
+    with open(output_file, "w", encoding="utf-8") as f:
+        if selected:
+            f.write("\n".join(selected) + "\n")
+
+    if exclude_file:
+        with open(exclude_file, "w", encoding="utf-8") as f:
+            f.write("#SECTION_ORDER=" + ",".join(section_ids) + "\n")
+
+            if rejected:
+                f.write("\n")
+                f.write("\n".join(rejected))
+
+    print(f"Selected {len(selected)} titles, hidden {len(rejected)}.")
+
 # ---------------- COMMAND LINE ENTRY ----------------
 
 if __name__ == "__main__":
@@ -816,11 +909,34 @@ if __name__ == "__main__":
 
     parser.add_argument("--lang", default="eng")
 
+    parser.add_argument(
+        "--no-ui",
+        action="store_true",
+        help="Write the selection without showing the selector",
+    )
+
+    parser.add_argument(
+        "--hidden-file",
+        help=(
+            "With --no-ui: titles to hide, one per line, as "
+            "PS2|<image name>, PS1|<image or folder name> or ID|<title id>"
+        ),
+    )
+
     args = parser.parse_args()
 
-    GameSelector(
-        games_file=args.file,
-        exclude_file=args.exclude_file,
-        max_games=args.max_games,
-        lang=args.lang,
-    ).run()
+    if args.no_ui:
+        export_headless(
+            args.file,
+            args.exclude_file,
+            args.hidden_file,
+            args.max_games,
+            args.lang,
+        )
+    else:
+        GameSelector(
+            games_file=args.file,
+            exclude_file=args.exclude_file,
+            max_games=args.max_games,
+            lang=args.lang,
+        ).run()

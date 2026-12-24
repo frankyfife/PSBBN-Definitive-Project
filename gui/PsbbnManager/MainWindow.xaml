@@ -1,0 +1,348 @@
+<Window x:Class="PsbbnManager.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:PsbbnManager"
+        Title="PSBBN Manager" Width="1280" Height="820" MinWidth="980" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Style="{StaticResource AppWindow}"
+        AllowDrop="True" DragEnter="OnDragEnter" DragOver="OnDragEnter" DragLeave="OnDragLeave" Drop="OnDrop">
+    <Window.Resources>
+        <Style x:Key="StateText" TargetType="TextBlock" BasedOn="{StaticResource Label}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StateKind}" Value="Pending">
+                    <Setter Property="Foreground" Value="{StaticResource Warn}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StateKind}" Value="Active">
+                    <Setter Property="Foreground" Value="{StaticResource Good}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="GameTile" DataType="{x:Type l:GameEntry}">
+            <Grid Width="150" Margin="8,8,8,10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="212"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Border CornerRadius="8" Background="{StaticResource Card}">
+                    <StackPanel VerticalAlignment="Center" Visibility="{Binding HasCover, Converter={StaticResource NotVis}}">
+                        <TextBlock Text="{Binding PlatformText}" FontSize="30" FontWeight="Bold" Foreground="#3A4052" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{l:T De=noch kein Cover, En=no cover yet}" Style="{StaticResource Label}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border CornerRadius="8">
+                    <Border.Background>
+                        <ImageBrush ImageSource="{Binding CoverPath, Converter={StaticResource Cover}, ConverterParameter=300}" Stretch="UniformToFill"/>
+                    </Border.Background>
+                </Border>
+                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7" Padding="7,2" CornerRadius="4" Background="#D012141A">
+                    <TextBlock Text="{Binding PlatformText}" FontSize="11" FontWeight="SemiBold"/>
+                </Border>
+                <StackPanel Grid.Row="1" Margin="2,8,2,0">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                    <TextBlock Text="{Binding StateText}" Style="{StaticResource StateText}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <Style x:Key="TileContainer" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="b" CornerRadius="12" BorderThickness="2" BorderBrush="Transparent" Background="Transparent" Margin="2">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource Panel}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource AccentSoft}"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header: the drive and the main actions -->
+        <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                    <Ellipse Width="10" Height="10" Margin="0,1,12,0" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{StaticResource Muted}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                        <Setter Property="Fill" Value="{StaticResource Good}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DriveTitle}" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding DriveDetail}" Style="{StaticResource Label}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="20,0,24,0" VerticalAlignment="Center" Width="200"
+                                Visibility="{Binding IsConnected, Converter={StaticResource Vis}}">
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding UsedFraction, Mode=OneWay}"/>
+                        <TextBlock Text="{Binding SpaceText}" Style="{StaticResource Label}" Margin="0,5,0,0"/>
+                    </StackPanel>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="{l:T De=Spiele hinzufügen …, En=Add games …}" Click="OnAddClick" IsEnabled="{Binding IsConnected}" Margin="0,0,8,0"/>
+                    <Button Content="{l:T De=Neu laden, En=Reload}" Click="OnReloadClick" Margin="0,0,8,0"/>
+                    <Button Content="{l:T De=Festplatte einrichten …, En=Set up a drive …}" Click="OnSetupClick" Margin="0,0,8,0"/>
+                    <Button x:Name="MoreButton" Content="{l:T De=Mehr, En=More}" Click="OnMoreClick">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="{l:T De=PSBBN-System aktualisieren …, En=Update the PSBBN system …}" Click="OnUpdateClick" IsEnabled="{Binding IsConnected}"/>
+                                <MenuItem Header="{l:T De=Medien und Extras (klassisches Menü) …, En=Media and extras (classic menu) …}" Click="OnTerminalClick" IsEnabled="{Binding IsConnected}"/>
+                                <MenuItem Header="{l:T De=Laufwerk im Explorer öffnen, En=Open the drive in Explorer}" Click="OnOpenDriveClick" IsEnabled="{Binding IsConnected}"/>
+                                <MenuItem Header="{l:T De=Protokolle anzeigen, En=Show logs}" Click="OnLogsClick"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Notice line -->
+        <Border Grid.Row="1" Background="#2A2413" BorderBrush="#5A4A1C" BorderThickness="0,0,0,1" Padding="20,9"
+                Visibility="{Binding Banner, Converter={StaticResource NullVis}}">
+            <TextBlock Text="{Binding Banner}" Foreground="#F0D58A" TextWrapping="Wrap"/>
+        </Border>
+
+        <!-- Library -->
+        <Grid Grid.Row="2" Visibility="{Binding HasLibrary, Converter={StaticResource Vis}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="380"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Margin="12,12,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Margin="8,0,12,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="240"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource Panel}" CornerRadius="7" Padding="3">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource Segment}" Content="{l:T De=Alle, En=All}" IsChecked="True" Checked="OnFilterChanged" Tag="All"/>
+                            <RadioButton Style="{StaticResource Segment}" Content="PS2" Checked="OnFilterChanged" Tag="Ps2"/>
+                            <RadioButton Style="{StaticResource Segment}" Content="PS1" Checked="OnFilterChanged" Tag="Ps1"/>
+                            <RadioButton Style="{StaticResource Segment}" Content="{l:T De=Ausstehend, En=Pending}" Checked="OnFilterChanged" Tag="Pending"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding CountText}" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="14,0"/>
+                    <Grid Grid.Column="2">
+                        <TextBox x:Name="SearchBox" TextChanged="OnSearchChanged"/>
+                        <TextBlock Text="{l:T De=Suchen, En=Search}" Foreground="{StaticResource Muted}" IsHitTestVisible="False"
+                                   VerticalAlignment="Center" Margin="10,0" Visibility="{Binding Text, ElementName=SearchBox, Converter={StaticResource NullVis}, ConverterParameter=invert}"/>
+                    </Grid>
+                </Grid>
+
+                <ListBox x:Name="GameList" Grid.Row="1" ItemsSource="{Binding View}" SelectedItem="{Binding Selected}"
+                         ItemTemplate="{StaticResource GameTile}" ItemContainerStyle="{StaticResource TileContainer}"
+                         Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         KeyDown="OnListKeyDown">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                </ListBox>
+
+                <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420"
+                            Visibility="{Binding IsEmptyList, Converter={StaticResource Vis}}">
+                    <TextBlock Text="{Binding EmptyTitle}" Style="{StaticResource H2}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{Binding EmptyHint}" Style="{StaticResource Body}" Foreground="{StaticResource Muted}"
+                               TextAlignment="Center" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Details of the selected game -->
+            <Border Grid.Column="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
+                <Grid>
+                    <TextBlock Text="{l:T De=Ein Spiel auswählen\, um Cover\, Dateien und Einstellungen zu sehen., En=Select a game to see its artwork\, files and settings.}"
+                               Style="{StaticResource Body}" Foreground="{StaticResource Muted}" TextAlignment="Center"
+                               VerticalAlignment="Center" Margin="40"
+                               Visibility="{Binding Selected, Converter={StaticResource NullVis}, ConverterParameter=invert}"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" DataContext="{Binding Selected}"
+                                  Visibility="{Binding Converter={StaticResource NullVis}}">
+                        <StackPanel Margin="22,20,18,24">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="124"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Width="124" Height="176" CornerRadius="6" Background="{StaticResource Card}" VerticalAlignment="Top">
+                                    <TextBlock Text="{Binding PlatformText}" FontSize="24" FontWeight="Bold" Foreground="#3A4052"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <Border Width="124" Height="176" CornerRadius="6" VerticalAlignment="Top">
+                                    <Border.Background>
+                                        <ImageBrush ImageSource="{Binding CoverPath, Converter={StaticResource Cover}, ConverterParameter=300}" Stretch="UniformToFill"/>
+                                    </Border.Background>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource H1}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Publisher}" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                               Visibility="{Binding Publisher, Converter={StaticResource NullVis}}"/>
+                                    <TextBlock Text="{Binding StateText}" Style="{StaticResource StateText}" FontSize="13" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <CheckBox Margin="0,20,0,0" IsChecked="{Binding ShowInMenu}" IsEnabled="{Binding IsLive}" Click="OnShowInMenuClick">
+                                <StackPanel>
+                                    <TextBlock Text="{l:T De=Im PSBBN-Menü anzeigen, En=Show in the PSBBN menu}"/>
+                                    <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Text="{l:T De=Ausgeblendete Spiele bleiben auf dem Laufwerk und sind weiter über RiptOPL startbar., En=Hidden games stay on the drive and can still be started from RiptOPL.}"/>
+                                </StackPanel>
+                            </CheckBox>
+
+                            <Grid Margin="0,22,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                                </Grid.RowDefinitions>
+                                <Grid.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Margin" Value="0,0,0,7"/>
+                                        <Setter Property="TextWrapping" Value="Wrap"/>
+                                    </Style>
+                                </Grid.Resources>
+                                <TextBlock Text="{l:T De=Spiele-ID, En=Game ID}" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding DisplayId}" FontFamily="Cascadia Mono, Consolas"/>
+                                <TextBlock Grid.Row="1" Text="{l:T De=System, En=System}" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SystemText}"/>
+                                <TextBlock Grid.Row="2" Text="{l:T De=Region, En=Region}" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Region}"/>
+                                <TextBlock Grid.Row="3" Text="{l:T De=Größe, En=Size}" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SizeText}"/>
+                                <TextBlock Grid.Row="4" Text="{l:T De=Datei, En=File}" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding FileName}"/>
+                            </Grid>
+
+                            <TextBlock Text="{l:T De=Artwork, En=Artwork}" Style="{StaticResource H2}" Margin="0,18,0,8"/>
+                            <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource Muted}"
+                                       Text="{l:T De=Noch kein Artwork. Es wird beim Übernehmen der Änderungen automatisch geladen., En=No artwork yet. It is downloaded automatically when the changes are applied.}"
+                                       Visibility="{Binding HasArt, Converter={StaticResource NotVis}}"/>
+                            <ItemsControl ItemsSource="{Binding Art}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Margin="0,0,8,8" Padding="5" Click="OnArtClick" Tag="{Binding Path}" ToolTip="{l:T De=In voller Größe öffnen, En=Open full size}">
+                                            <StackPanel Width="96">
+                                                <Image Source="{Binding Path, Converter={StaticResource Cover}, ConverterParameter=200}" Height="70" Stretch="Uniform"/>
+                                                <TextBlock Text="{Binding Kind}" Style="{StaticResource Label}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="{l:T De=Konfiguration, En=Configuration}" Style="{StaticResource H2}" Margin="0,14,0,8"/>
+                            <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource Muted}"
+                                       Text="{l:T De=Noch keine Konfiguration. Sie wird beim Übernehmen der Änderungen angelegt., En=No configuration yet. It is created when the changes are applied.}"
+                                       Visibility="{Binding HasConfig, Converter={StaticResource NotVis}}"/>
+                            <ItemsControl ItemsSource="{Binding Config}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,7">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Label}" Foreground="{StaticResource Muted}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Display}" TextWrapping="Wrap"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,18,0,0" Visibility="{Binding IsLive, Converter={StaticResource Vis}}">
+                                <Button Content="{l:T De=Im Explorer zeigen, En=Show in Explorer}" Click="OnRevealClick" Margin="0,0,8,0"/>
+                                <Button Content="{l:T De=Löschen …, En=Delete …}" Click="OnDeleteClick" Style="{StaticResource DangerButton}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- No drive and nothing saved -->
+        <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520"
+                    Visibility="{Binding HasLibrary, Converter={StaticResource NotVis}}">
+            <TextBlock Text="{Binding EmptyTitle}" Style="{StaticResource H1}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding EmptyHint}" Style="{StaticResource Body}" Foreground="{StaticResource Muted}" TextAlignment="Center" Margin="0,10,0,22"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Content="{l:T De=Festplatte einrichten …, En=Set up a drive …}" Style="{StaticResource Primary}" Click="OnSetupClick" Margin="0,0,8,0"/>
+                <Button Content="{l:T De=Erneut suchen, En=Search again}" Click="OnReloadClick"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Pending changes -->
+        <Border Grid.Row="3" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="20,12"
+                Visibility="{Binding IsConnected, Converter={StaticResource Vis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding PendingTitle}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding PendingDetail}" Style="{StaticResource Label}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="{Binding ApplyText}" Style="{StaticResource Primary}" Click="OnApplyClick" Padding="18,9"/>
+            </Grid>
+        </Border>
+
+        <!-- Drop target -->
+        <Border x:Name="DropOverlay" Grid.RowSpan="4" Background="#E612141A" Visibility="Collapsed" IsHitTestVisible="False">
+            <Border BorderBrush="{StaticResource Accent}" BorderThickness="2" CornerRadius="16" Margin="28" Background="#331F2F52">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock x:Name="DropTitle" Style="{StaticResource H1}" FontSize="26" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="DropHint" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,10,0,0" FontSize="15"/>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- Busy veil while the drive is read -->
+        <Border Grid.Row="2" Background="#CC12141A" Visibility="{Binding IsBusy, Converter={StaticResource Vis}}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="320">
+                <TextBlock Text="{Binding BusyText}" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                <ProgressBar IsIndeterminate="True"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

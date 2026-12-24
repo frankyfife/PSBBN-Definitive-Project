@@ -20,7 +20,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-[[ -t 0 && -t 1 ]] || exit 1
+[[ "${PSBBN_HEADLESS:-0}" == "1" ]] || [[ -t 0 && -t 1 ]] || exit 1
 
 if [[ "$LAUNCHED_BY_MAIN" != "1" ]]; then
     echo "This script should not be run directly. Please run: PSBBN-Definitive-Patch.sh"
@@ -39,6 +39,7 @@ VMC_ICON_DIR="${ICONS_DIR}/ico/vmc"
 SCRIPTS_DIR="${TOOLKIT_PATH}/scripts"
 . "${SCRIPTS_DIR}/platform/load.sh"
 HELPER_DIR="${SCRIPTS_DIR}/helper"
+. "${HELPER_DIR}/headless.sh"
 ASSETS_DIR="${SCRIPTS_DIR}/assets"
 LANG_DIR="${ASSETS_DIR}/lang"
 POPS_DIR="${SCRIPTS_DIR}/tmp/POPS"
@@ -58,6 +59,7 @@ if [[ "$(uname -s)" == Darwin ]]; then
     STORAGE_DIR="/tmp/psbbn-storage-${UID}"
 fi
 OPL="${SCRIPTS_DIR}/OPL"
+FRONTEND_DIR="psbbn-gui"
 PFS_POPS_LIST="${SCRIPTS_DIR}/tmp/pfs-pops.list"
 EMBER_LIST="${SCRIPTS_DIR}/tmp/ember.list"
 PS1_LIST="${SCRIPTS_DIR}/tmp/ps1.list"
@@ -262,11 +264,11 @@ error_msg() {
         echo "${UI_TEXT[ERROR_TROUBLE]}"
         echo "${UI_TEXT[TROUBLE_URL]}"
         echo
-        read -n 1 -s -r -p "${UI_TEXT[MENU_RETURN]}" </dev/tty
+        pause_key "${UI_TEXT[MENU_RETURN]}"
         echo
         exit 1;
     else
-        read -n 1 -s -r -p "${UI_TEXT[CONTINUE]}" </dev/tty
+        pause_key "${UI_TEXT[CONTINUE]}"
         echo
     fi
 }
@@ -336,6 +338,11 @@ exit_script() {
 show_progress() {
     local current=$1
     local total=$2
+
+    if [[ "$HEADLESS" == "1" ]]; then
+        echo "@@PSBBN:progress:${current}/${total}"
+        return
+    fi
     local width=96
 
     local percent=$(( current * 100 / total ))
@@ -1633,6 +1640,40 @@ convert_vcd(){
     fi
 }
 
+# Leave a record of what was installed on the exFAT partition, where a front end
+# (for example the Windows GUI) can read it without access to the APA partitions.
+save_frontend_state() {
+    local state_dir="${OPL}/${FRONTEND_DIR}"
+    local mounted_here=0
+
+    if ! mountpoint -q "${OPL}"; then
+        MOUNT_OPL
+        mounted_here=1
+    fi
+
+    if mkdir -p "$state_dir" 2>>"${LOG_FILE}"; then
+        cp -f "${ALL_TITLES}" "${state_dir}/titles.list" 2>>"${LOG_FILE}"
+        cp -f "${SELECTED_LIST}" "${state_dir}/selected.list" 2>>"${LOG_FILE}"
+        cat > "${state_dir}/install.cfg" <<EOL
+DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+INSTALL_TYPE=$INSTALL_TYPE
+LOADER_CORE=$LAUNCHER
+RETROACHIEVEMENTS=${RA:-n}
+COMPRESS=${COMPRESS:-n}
+WIDESCREEN=${WIDE:-n}
+PS2_VMC=${PS2_VMC:-n}
+HDTVFIX=${HDTVFIX:-n}
+EOL
+        echo "Saved front end state to ${state_dir}" >> "${LOG_FILE}"
+    else
+        echo "Warning: could not save front end state to ${state_dir}" >> "${LOG_FILE}"
+    fi
+
+    if [ "$mounted_here" = "1" ]; then
+        UNMOUNT_OPL
+    fi
+}
+
 create_info_sys() {
     local title="$1"
     local title_id="$2"
@@ -2862,6 +2903,7 @@ create_launcher_partitions() {
 
 SPLASH() {
     clear
+    [[ "$HEADLESS" == "1" ]] && return 0
     cat << "EOF"
                       _____                        _____          _        _ _ 
                      |  __ \                      |_   _|        | |      | | |          
@@ -2901,7 +2943,7 @@ echo >> "${LOG_FILE}"
 
 SPLASH
 
-DEVICE=$(sudo blkid -t TYPE=exfat | grep OPL | awk -F: '{print $1}' | sed 's/[0-9]*$//')
+DEVICE=$(find_ps2_drive)
 
 if [[ -z "$DEVICE" ]]; then
     echo "[X] Error: Unable to detect the PS2 drive" >> "${LOG_FILE}"
@@ -2950,7 +2992,7 @@ if [ "$POPS_PRESENT" = "1" ]; then
 
     printf '%*s\n\n' 110 '' | tr ' ' '='
     while true; do
-        read -rp "  ${UI_TEXT[GAME_INSTALLER_69]} (y/n): " confirm
+        ask POPS_CONTINUE confirm "  ${UI_TEXT[GAME_INSTALLER_69]} (y/n): "
         case "$confirm" in
             [Yy]) break ;;
             [Nn]) exit 1 ;;
@@ -3024,7 +3066,7 @@ if [ "$OS" = "PSBBN" ]; then
             echo "${UI_TEXT[ERROR_VERSION_6]}"
         fi
         echo
-        read -n 1 -s -r -p "${UI_TEXT[MENU_RETURN]}" </dev/tty
+        pause_key "${UI_TEXT[MENU_RETURN]}"
         exit 0
     fi
 fi
@@ -3074,11 +3116,11 @@ if [[ -z "$path_arg" ]]; then
     echo
 
     while true; do
-        read -rp "${UI_TEXT[GAME_INSTALLER_1]} (y/n): " answer
+        ask CHANGE_GAMES_PATH answer "${UI_TEXT[GAME_INSTALLER_1]} (y/n): "
         case "$answer" in
             [Yy])
                 echo
-                read -rp "${UI_TEXT[GAME_INSTALLER_2]} " new_path
+                ask GAMES_PATH new_path "${UI_TEXT[GAME_INSTALLER_2]} "
 
                 # --- Detect & convert Windows path ---
                 if [[ "$new_path" =~ ^[A-Za-z]: ]]; then
@@ -3159,7 +3201,7 @@ echo "${UI_TEXT[GAME_INSTALLER_12]}"
 echo
 
 while true; do
-    read -rp "${UI_TEXT[CHOICE]} (1/2): " choice
+    ask INSTALL_TYPE choice "${UI_TEXT[CHOICE]} (1/2): "
     case "$choice" in
         1) INSTALL_TYPE="sync" DESC1="${UI_TEXT[SYNC]}"; break ;;
         2) INSTALL_TYPE="copy" DESC1="${UI_TEXT[ADD]}"; break ;;
@@ -3192,7 +3234,7 @@ if [ "$INSTALL_TYPE" = "sync" ] && \
     echo "${UI_TEXT[GAME_INSTALLER_14]}"
     echo
     while true; do
-        read -rp "${UI_TEXT[CONTINUE_PROMPT]} (y/n): " confirm
+        ask SYNC_EMPTY confirm "${UI_TEXT[CONTINUE_PROMPT]} (y/n): "
         case "$confirm" in
             [Yy]) break ;;
             [Nn]) exit 1 ;;
@@ -3223,7 +3265,7 @@ echo "${UI_TEXT[GAME_INSTALLER_96]}"
 echo
 
 while true; do
-    read -rp "${UI_TEXT[CHOICE]} (1/2): " choice
+    ask LOADER_CORE choice "${UI_TEXT[CHOICE]} (1/2): "
     case "$choice" in
         1) LAUNCHER="OPL"; DESC2="Open PS2 Loader (OPL)"; break ;;
         2) LAUNCHER="NEUTRINO"; DESC2="Neutrino"; break ;;
@@ -3236,7 +3278,7 @@ SPLASH
 echo "${UI_TEXT[GAME_INSTALLER_89]}"
 echo
 while true; do
-    read -rp "${UI_TEXT[CHOICE]} (y/n): " choice
+    ask RETROACHIEVEMENTS choice "${UI_TEXT[CHOICE]} (y/n): "
     case "$choice" in
         [Yy]) RA="y"; break ;;
         [Nn]) RA="n"; break ;;
@@ -3262,7 +3304,7 @@ then
     echo "${UI_TEXT[GAME_INSTALLER_71]}"
     echo
     while true; do
-        read -rp "${UI_TEXT[CHOICE]} (y/n): " choice
+        ask COMPRESS choice "${UI_TEXT[CHOICE]} (y/n): "
         case "$choice" in
             [Yy]) COMPRESS="y"; break ;;
             [Nn]) COMPRESS="n"; break ;;
@@ -3305,7 +3347,7 @@ then
     echo
 
     while true; do
-        read -rp "${UI_TEXT[CHOICE]} (y/n): " choice
+        ask DECOMPRESS choice "${UI_TEXT[CHOICE]} (y/n): "
         case "$choice" in
             [Yy]) UNCOMPRESS="y"; break ;;
             [Nn]) UNCOMPRESS="n"; break ;;
@@ -3325,7 +3367,7 @@ then
     echo "${UI_TEXT[GAME_INSTALLER_84]}"
     echo
     while true; do
-        read -rp "${UI_TEXT[CHOICE]} (y/n): " choice
+        ask WIDESCREEN choice "${UI_TEXT[CHOICE]} (y/n): "
         case "$choice" in
             [Yy]) WIDE="y"; break ;;
             [Nn]) WIDE="n"; break ;;
@@ -3339,7 +3381,7 @@ then
     echo "${UI_TEXT[GAME_INSTALLER_25]}"
     echo
     while true; do
-        read -rp "${UI_TEXT[CHOICE]} (y/n): " PS2_VMC
+        ask PS2_VMC PS2_VMC "${UI_TEXT[CHOICE]} (y/n): "
         case "$PS2_VMC" in
             [Yy]) PS2_VMC="y"; break ;;
             [Nn]) PS2_VMC="n"; break ;;
@@ -3363,7 +3405,7 @@ if { find "${GAMES_PATH}/Ember/" -type f -iname "*.bin" -print -quit | grep -q .
     echo "${UI_TEXT[GAME_INSTALLER_23]}"
     echo
     while true; do
-        read -rp "${UI_TEXT[CHOICE]} (y/n): " HDTVFIX
+        ask HDTVFIX HDTVFIX "${UI_TEXT[CHOICE]} (y/n): "
         case "$HDTVFIX" in
             [Yy])
                 break
@@ -3443,7 +3485,7 @@ if [ -n "$HDTVFIX" ]; then
 fi
 
 echo
-read -n 1 -s -r -p "${UI_TEXT[CONTINUE]}"
+pause_key "${UI_TEXT[CONTINUE]}"
 echo
 prevent_sleep_start
 
@@ -4268,7 +4310,13 @@ if [ -s "${ALL_TITLES}" ]; then
     fi
     
     cd ${TOOLKIT_PATH}
-    python3 "${HELPER_DIR}/game-selector.py" "$ALL_TITLES" --max-games $pp_max --lang "$LANG_FILE" --exclude-file "${OPL}/exclude.list"
+    if [[ "$HEADLESS" == "1" ]]; then
+        # A front end chose the titles already: apply its list instead of showing the selector.
+        python3 "${HELPER_DIR}/game-selector.py" "$ALL_TITLES" --max-games $pp_max --lang "$LANG_FILE" --exclude-file "${OPL}/exclude.list" \
+            --no-ui --hidden-file "${OPL}/${FRONTEND_DIR}/hidden.list" >> "${LOG_FILE}" 2>&1
+    else
+        python3 "${HELPER_DIR}/game-selector.py" "$ALL_TITLES" --max-games $pp_max --lang "$LANG_FILE" --exclude-file "${OPL}/exclude.list"
+    fi
 fi
 
 if [ -s "$SELECTED_LIST" ]; then
@@ -4815,6 +4863,8 @@ else
     echo "No art work or icons to contribute." >> "${LOG_FILE}"
 fi
 
+save_frontend_state
+
 HDL_TOC
 echo >> "${LOG_FILE}"
 cat "$hdl_output" >> "${LOG_FILE}"
@@ -4833,5 +4883,5 @@ echo "================================== [✓] Game Installer Completed Successf
 center_title "[✓] ${UI_TEXT[GAME_INSTALLER_60]}"
 echo
 center_text "${UI_TEXT[CONTINUE]}"
-read -n 1 -s -r -p "$text" </dev/tty
+pause_key "$text"
 echo

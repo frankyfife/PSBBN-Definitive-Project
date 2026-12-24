@@ -20,7 +20,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-[[ -t 0 && -t 1 ]] || exit 1
+[[ "${PSBBN_HEADLESS:-0}" == "1" ]] || [[ -t 0 && -t 1 ]] || exit 1
 term_width=110
 
 if [[ "$LAUNCHED_BY_MAIN" != "1" ]]; then
@@ -34,6 +34,7 @@ TOOLKIT_PATH="$(pwd)"
 SCRIPTS_DIR="${TOOLKIT_PATH}/scripts"
 ASSETS_DIR="${SCRIPTS_DIR}/assets"
 HELPER_DIR="${SCRIPTS_DIR}/helper"
+. "${HELPER_DIR}/headless.sh"
 LANG_DIR="${ASSETS_DIR}/lang"
 STORAGE_DIR="${SCRIPTS_DIR}/storage"
 # macOS writes AppleDouble files when this path is under /var. /tmp does not.
@@ -139,7 +140,7 @@ error_msg() {
     echo "${UI_TEXT[ERROR_TROUBLE]}"
     echo "${UI_TEXT[TROUBLE_URL]}"
     echo
-    read -n 1 -s -r -p "${UI_TEXT[MENU_RETURN]}" </dev/tty
+    pause_key "${UI_TEXT[MENU_RETURN]}"
     echo
     exit 1
 }
@@ -398,6 +399,7 @@ download_files() {
 
 SPLASH(){
     clear
+    [[ "$HEADLESS" == "1" ]] && return 0
         cat << "EOF"
           _   _ _____ ______________  ___                   _____          _        _ _ 
          | | | |  _  /  ___|  _  \  \/  |                  |_   _|        | |      | | |
@@ -459,7 +461,7 @@ if [ -z "$DEVICE" ]; then
         lsblk -dp -o NAME,MODEL,SIZE,SERIAL | tee -a "${LOG_FILE}"
         echo | tee -a "${LOG_FILE}"
         
-        read -rp "${UI_TEXT[CHOOSE_DRIVE_1]} " DEVICE
+        ask DEVICE DEVICE "${UI_TEXT[CHOOSE_DRIVE_1]} "
         
         # Check if the device exists
         if [[ -n "$DEVICE" ]] && lsblk -dp -n -o NAME | grep -q "^$DEVICE$"; then
@@ -494,7 +496,7 @@ else
         echo
         echo "${UI_TEXT[CONFIRM_DRIVE_2]}"
         echo
-        read -rp "${UI_TEXT[CONFIRM_DRIVE_3]} (yes/no): " CONFIRM
+        ask ERASE_DRIVE CONFIRM "${UI_TEXT[CONFIRM_DRIVE_3]} (yes/no): "
 
         case "$CONFIRM" in
             yes)
@@ -503,7 +505,7 @@ else
                 ;;
             no)
                 echo
-                read -n 1 -s -r -p "${UI_TEXT[MENU_RETURN]}" </dev/tty
+                pause_key "${UI_TEXT[MENU_RETURN]}"
                 echo
                 exit 1
                 ;;
@@ -607,14 +609,14 @@ while true; do
     echo
     echo "${UI_TEXT[PARTITION_DRIVE_9]}"
     echo
-    read -rp "${UI_TEXT[PARTITION_DRIVE_11]} (y/n): " answer
+    ask RESERVE answer "${UI_TEXT[PARTITION_DRIVE_11]} (y/n): "
 
     if [[ "$answer" =~ ^[Yy]$ ]]; then
         echo
         echo "${UI_TEXT[PARTITION_DRIVE_12]}"
         echo "${UI_TEXT[PARTITION_SIZE_1]} $free_space GB"
         echo
-        read -rp "${UI_TEXT[PARTITION_SIZE_2]} " reserve_gb
+        ask RESERVE_GB reserve_gb "${UI_TEXT[PARTITION_SIZE_2]} "
 
         # Check if input is a valid number
         if [[ ! "$reserve_gb" =~ ^[0-9]+$ ]]; then
@@ -667,7 +669,7 @@ while true; do
     echo "${UI_TEXT[PARTITION_DRIVE_14]} $OPL_SIZE"
     echo "${UI_TEXT[PARTITION_DRIVE_18]} $reserve_gb"
     echo
-    read -rp "${UI_TEXT[PROCEED]} (y/n): " confirm
+    ask PROCEED confirm "${UI_TEXT[PROCEED]} (y/n): "
     if [[ "$confirm" =~ ^[Yy]$ ]]; then
         break
     fi
@@ -850,5 +852,5 @@ lsblk -p -o MODEL,NAME,SIZE,LABEL,MOUNTPOINT >> "${LOG_FILE}"
 
 echo "[✓] ${UI_TEXT[HOSDMENU_SUCCESS]}" | tee -a "${LOG_FILE}"
 echo
-read -n 1 -s -r -p "${UI_TEXT[MENU_RETURN]}" </dev/tty
+pause_key "${UI_TEXT[MENU_RETURN]}"
 echo

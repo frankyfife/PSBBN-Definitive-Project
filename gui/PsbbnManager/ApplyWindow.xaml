@@ -1,0 +1,66 @@
+<Window x:Class="PsbbnManager.ApplyWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:PsbbnManager"
+        Title="{l:T De=Änderungen übernehmen, En=Apply changes}" Width="600" SizeToContent="Height"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource AppWindow}">
+    <StackPanel Margin="26,22,26,22">
+        <TextBlock x:Name="Headline" Style="{StaticResource H1}" TextWrapping="Wrap"/>
+        <TextBlock x:Name="Summary" Style="{StaticResource Body}" Foreground="{StaticResource Muted}" Margin="0,8,0,0"/>
+
+        <TextBlock Text="{l:T De=PS2-Spiele starten mit, En=Start PS2 games with}" Style="{StaticResource H2}" Margin="0,22,0,10"/>
+        <RadioButton x:Name="CoreOpl" GroupName="core" Style="{StaticResource Choice}">
+            <StackPanel>
+                <TextBlock Text="{l:T De=OPL (empfohlen), En=OPL (recommended)}" FontWeight="SemiBold"/>
+                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,3,0,0"
+                           Text="{l:T De=Schnellere Ladezeiten und Menü im Spiel., En=Faster loading and an in-game menu.}"/>
+            </StackPanel>
+        </RadioButton>
+        <RadioButton x:Name="CoreNeutrino" GroupName="core" Style="{StaticResource Choice}">
+            <StackPanel>
+                <TextBlock Text="Neutrino" FontWeight="SemiBold"/>
+                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,3,0,0"
+                           Text="{l:T De=Höhere Kompatibilität\, dafür langsamer\, ohne Menü im Spiel und ohne komprimierte Spiele (ZSO)., En=Better compatibility\, but slower\, without an in-game menu and without compressed games (ZSO).}"/>
+            </StackPanel>
+        </RadioButton>
+
+        <TextBlock Text="{l:T De=Optionen, En=Options}" Style="{StaticResource H2}" Margin="0,14,0,10"/>
+        <CheckBox x:Name="Widescreen" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="{l:T De=Breitbild-Patches für PS2-Spiele, En=Widescreen patches for PS2 games}"/>
+                <TextBlock Style="{StaticResource Label}" Text="{l:T De=16:9 in kompatiblen Spielen., En=16:9 in compatible games.}"/>
+            </StackPanel>
+        </CheckBox>
+        <CheckBox x:Name="Vmc" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="{l:T De=Virtuelle Memory Cards für PS2-Spiele, En=Virtual memory cards for PS2 games}"/>
+                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap"
+                           Text="{l:T De=Spielstände liegen dann auf der Festplatte statt auf der echten Memory Card., En=Saves are then kept on the drive instead of the real memory card.}"/>
+            </StackPanel>
+        </CheckBox>
+        <CheckBox x:Name="Hdtv" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="{l:T De=HDTV-Fix für PS1-Spiele, En=HDTV fix for PS1 games}"/>
+                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap"
+                           Text="{l:T De=Nur einschalten\, wenn PS1-Spiele am Fernseher schwarz bleiben (kein 240p)., En=Only switch on if PS1 games stay black on your TV (no 240p).}"/>
+            </StackPanel>
+        </CheckBox>
+        <CheckBox x:Name="Retro" Margin="0,0,0,4">
+            <StackPanel>
+                <TextBlock Text="{l:T De=RetroAchievements für PS2-Spiele, En=RetroAchievements for PS2 games}"/>
+                <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap"
+                           Text="{l:T De=Braucht ein RetroAchievements-Konto und Netzwerk an der PS2., En=Needs a RetroAchievements account and network on the PS2.}"/>
+            </StackPanel>
+        </CheckBox>
+
+        <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="14,11" Margin="0,16,0,0">
+            <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource Muted}"
+                       Text="{l:T De=Windows fragt gleich nach Administratorrechten. Währenddessen ist die Festplatte in Windows nicht sichtbar; bitte nicht abziehen. Das dauert meist ein paar Minuten und braucht Internet für Cover und Spieledaten., En=Windows will ask for administrator permission. Meanwhile the drive is not visible in Windows; please do not unplug it. This usually takes a few minutes and needs internet for artwork and game data.}"/>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="{l:T De=Abbrechen, En=Cancel}" IsCancel="True" MinWidth="110" Margin="0,0,8,0"/>
+            <Button Content="{l:T De=Jetzt übernehmen, En=Apply now}" Style="{StaticResource Primary}" IsDefault="True" Click="OnStartClick" MinWidth="150"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

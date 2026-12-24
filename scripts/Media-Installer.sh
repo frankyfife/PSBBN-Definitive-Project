@@ -20,7 +20,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-[[ -t 0 && -t 1 ]] || exit 1
+[[ "${PSBBN_HEADLESS:-0}" == "1" ]] || [[ -t 0 && -t 1 ]] || exit 1
 
 
 if [[ "$LAUNCHED_BY_MAIN" != "1" ]]; then
@@ -34,6 +34,7 @@ TOOLKIT_PATH="$(pwd)"
 SCRIPTS_DIR="${TOOLKIT_PATH}/scripts"
 . "${SCRIPTS_DIR}/platform/load.sh"
 HELPER_DIR="${SCRIPTS_DIR}/helper"
+. "${HELPER_DIR}/headless.sh"
 ASSETS_DIR="${SCRIPTS_DIR}/assets"
 LANG_DIR="${ASSETS_DIR}/lang"
 STORAGE_DIR="${SCRIPTS_DIR}/storage"
@@ -166,6 +167,7 @@ fi
 
 MEDIA_SPLASH() {
   clear
+  [[ "$HEADLESS" == "1" ]] && return 0
   cat << "EOF"
                      ___  ___         _ _         _____          _        _ _           
                      |  \/  |        | (_)       |_   _|        | |      | | |          
@@ -181,6 +183,7 @@ EOF
 
 MUSIC_SPLASH() {
   clear
+  [[ "$HEADLESS" == "1" ]] && return 0
   cat << "EOF"
                       ___  ___          _        _____          _        _ _           
                       |  \/  |         (_)      |_   _|        | |      | | |          
@@ -196,6 +199,7 @@ EOF
 
 MOVIE_SPLASH() {
   clear
+  [[ "$HEADLESS" == "1" ]] && return 0
   cat << "EOF"
                      ___  ___           _        _____          _        _ _           
                      |  \/  |          (_)      |_   _|        | |      | | |          
@@ -211,6 +215,7 @@ EOF
 
 PHOTO_SPLASH() {
   clear
+  [[ "$HEADLESS" == "1" ]] && return 0
   cat << "EOF"
                     ______ _           _          _____          _        _ _           
                     | ___ \ |         | |        |_   _|        | |      | | |          
@@ -226,6 +231,7 @@ EOF
 
 LOCATION_SPLASH() {
   clear
+  [[ "$HEADLESS" == "1" ]] && return 0
   cat << "EOF"
            _____      _    ___  ___         _ _         _                     _   _             
           /  ___|    | |   |  \/  |        | (_)       | |                   | | (_)            
@@ -241,6 +247,7 @@ EOF
 
 INI_SPLASH() {
   clear
+  [[ "$HEADLESS" == "1" ]] && return 0
   cat << "EOF"
                       _____      _ _   _       _ _           ___  ___          _      
                      |_   _|    (_) | (_)     | (_)          |  \/  |         (_)     
@@ -282,7 +289,7 @@ error_msg() {
   echo "${UI_TEXT[ERROR_TROUBLE]}"
   echo "${UI_TEXT[TROUBLE_URL]}"
   echo
-  read -n 1 -s -r -p "${UI_TEXT[EXIT_KEY]}" </dev/tty
+  pause_key "${UI_TEXT[EXIT_KEY]}"
   echo
 }
 
@@ -413,7 +420,7 @@ exit_script() {
 }
 
 detect_drive() {
-    DEVICE=$(sudo blkid -t TYPE=exfat | grep OPL | awk -F: '{print $1}' | sed 's/[0-9]*$//')
+    DEVICE=$(find_ps2_drive)
 
     if [[ -z "$DEVICE" ]]; then
       echo "[X] Error: Unable to detect the PS2 drive" >> "${LOG_FILE}"
@@ -747,7 +754,7 @@ option_one() {
 
   echo
   center_text "${UI_TEXT[CONTINUE]}"
-  read -n 1 -s -r -p "$text" </dev/tty
+  pause_key "$text"
   MUSIC_SPLASH
 
   echo "Contents of music folder:" >> "${LOG_FILE}"
@@ -808,7 +815,7 @@ option_one() {
     echo "[✓] Music successfully converted and database updated." >> "${LOG_FILE}"
     echo "[✓] ${UI_TEXT[MUSIC_INSTALLER_8]}"
     echo
-    read -n 1 -s -r -p "${UI_TEXT[MENU_RETURN]}"
+    pause_key "${UI_TEXT[MENU_RETURN]}"
   else
     echo "[X] Error: No music to install." >> "${LOG_FILE}"
     error_msg "${UI_TEXT[ERROR_MUSIC_INSTALLER_5]}"
@@ -861,7 +868,7 @@ option_two() {
   printf "==============================================================================================================\n\n"
 
   center_text "${UI_TEXT[CONTINUE]}"
-  read -n 1 -s -r -p "$text" </dev/tty
+  pause_key "$text"
 
   MOVIE_SPLASH
 
@@ -1323,7 +1330,7 @@ EOF
       echo "[✓] ${UI_TEXT[MOVIE_INSTALLER_13]}"
     fi
     echo
-    read -n 1 -s -r -p "${UI_TEXT[MENU_RETURN]}"
+    pause_key "${UI_TEXT[MENU_RETURN]}"
     echo
 
     clean_up || return 1
@@ -1350,7 +1357,7 @@ option_three() {
   printf "==============================================================================================================\n\n"
 
   center_text "${UI_TEXT[CONTINUE]}"
-  read -n 1 -s -r -p "$text" </dev/tty
+  pause_key "$text"
 
   PHOTO_SPLASH
 
@@ -1603,7 +1610,7 @@ option_three() {
       echo "[✓] ${UI_TEXT[PHOTO_INSTALLER_6]}"
     fi
     echo
-    read -n 1 -s -r -p "${UI_TEXT[MENU_RETURN]}"
+    pause_key "${UI_TEXT[MENU_RETURN]}"
     echo
 
     clean_up || return 1
@@ -1672,7 +1679,7 @@ option_four() {
     echo "Linux Media Folder set to: $MEDIA_DIR" >> "${LOG_FILE}"
     echo "${UI_TEXT[MEDIA_LOCATION_4]} $display_path" | tee -a "${LOG_FILE}"
     echo
-    read -n 1 -s -r -p "${UI_TEXT[MENU_RETURN]}"
+    pause_key "${UI_TEXT[MENU_RETURN]}"
 }
 
 option_five() {
@@ -1756,7 +1763,7 @@ option_five() {
   center_title "[✓] ${UI_TEXT[MUSIC_INI_5]}"
   echo
   center_text "${UI_TEXT[MENU_RETURN]}"
-  read -n 1 -s -r -p "$text"
+  pause_key "$text"
 
 }
 

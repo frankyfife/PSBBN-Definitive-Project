@@ -33,9 +33,9 @@ if [[ "$(uname -s)" == Darwin && -z "${PSBBN_DARWIN_ENTERED:-}" ]]; then
     exec "$(cd "$(dirname "$0")" && pwd)/scripts/platform/darwin/enter.sh" "$@"
 fi
 
-[[ -t 0 && -t 1 ]] || exit 1
+[[ "${PSBBN_HEADLESS:-0}" == "1" ]] || [[ -t 0 && -t 1 ]] || exit 1
 
-echo -e "\e[8;45;110t"
+[[ "${PSBBN_HEADLESS:-0}" == "1" ]] || echo -e "\e[8;45;110t"
 term_width=110
 
 export LC_MESSAGES=C
@@ -48,6 +48,7 @@ TOOLKIT_PATH="$(pwd)"
 SCRIPTS_DIR="${TOOLKIT_PATH}/scripts"
 ASSETS_DIR="${SCRIPTS_DIR}/assets"
 HELPER_DIR="${SCRIPTS_DIR}/helper"
+. "${HELPER_DIR}/headless.sh"
 STORAGE_DIR="${SCRIPTS_DIR}/storage"
 LANG_DIR="${ASSETS_DIR}/lang"
 OPL="${SCRIPTS_DIR}/OPL"
@@ -359,7 +360,7 @@ error_msg() {
   echo "${UI_TEXT[ERROR_TROUBLE]}"
   echo "${UI_TEXT[TROUBLE_URL]}"
   echo
-  read -n 1 -s -r -p "${UI_TEXT[EXIT_KEY]}" </dev/tty
+  pause_key "${UI_TEXT[EXIT_KEY]}"
   echo
   exit 1
 }
@@ -431,7 +432,7 @@ git_update() {
                     echo "[✓] The repository has been successfully updated." >> "${LOG_FILE}"
                     echo "[✓] ${UI_TEXT[UPDATE_GIT_3]}"
                     echo
-                    read -n 1 -s -r -p "${UI_TEXT[UPDATE_GIT_4]}" </dev/tty
+                    pause_key "${UI_TEXT[UPDATE_GIT_4]}"
                     echo
                     exit 0
                 fi
@@ -811,6 +812,7 @@ option_six() {
 
 SPLASH() {
     clear
+    [[ "$HEADLESS" == "1" ]] && return 0
     cat << "EOF"
 
  ______  _________________ _   _  ______      __ _       _ _   _            ______          _           _   
@@ -872,7 +874,8 @@ if [[ "$arch" != "x86_64" && "$arch" != "aarch64" ]]; then
     exit 1
 fi
 
-git_update
+# A front end that runs the scripts headless keeps the repository up to date itself.
+[[ "$HEADLESS" == "1" ]] || git_update
 
 check_required_files
 
@@ -912,7 +915,7 @@ fi
 
 activate_python
 
-DEVICE=$(sudo blkid -t TYPE=exfat | grep OPL | awk -F: '{print $1}' | sed 's/[0-9]*$//')
+DEVICE=$(find_ps2_drive)
 
 if [[ -z "$DEVICE" ]]; then
     UPDATE="NO"
@@ -998,6 +1001,24 @@ else
     echo "PS2 System software update available." >> "$LOG_FILE"
 fi
 
+# Headless: run the requested action once and exit with its result.
+if [[ "$HEADLESS" == "1" ]]; then
+    echo "@@PSBBN:update:${UPDATE}"
+    case "${PSBBN_ACTION:-}" in
+        install)  option_one ;;
+        hosdmenu) option_two ;;
+        update)   option_three ;;
+        games)    option_four ;;
+        *)
+            echo "@@PSBBN:error:Unknown or missing PSBBN_ACTION: ${PSBBN_ACTION:-}"
+            exit 2
+            ;;
+    esac
+    rc=$?
+    echo "@@PSBBN:done:${PSBBN_ACTION}:${rc}"
+    exit "$rc"
+fi
+
 if [ -f "${ASSETS_DIR}/lang/changelog_main_$LANG_FILE.txt" ]; then
     SPLASH
     center_title "${UI_TEXT[CHANGELOG]}"
@@ -1018,7 +1039,7 @@ if [ -f "${ASSETS_DIR}/lang/changelog_main_$LANG_FILE.txt" ]; then
     echo "=============================================================================================================="
     echo
     center_text "${UI_TEXT[CONTINUE]}"
-    read -n 1 -s -r -p "$text" </dev/tty
+    pause_key "$text"
     rm "${ASSETS_DIR}/lang/changelog_main_$LANG_FILE.txt"
 fi
 

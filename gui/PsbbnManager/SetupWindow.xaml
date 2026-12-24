@@ -1,0 +1,124 @@
+<Window x:Class="PsbbnManager.SetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:PsbbnManager"
+        Title="{l:T De=Festplatte einrichten, En=Set up a drive}" Width="760" Height="820" MinWidth="640" MinHeight="560"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource AppWindow}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="28,24,22,20">
+                <TextBlock Text="{l:T De=Festplatte für die PS2 einrichten, En=Set up a drive for the PS2}" Style="{StaticResource H1}"/>
+                <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource Muted}" Margin="0,6,0,0"
+                           Text="{l:T De=Die gewählte Festplatte wird vollständig gelöscht und neu aufgebaut., En=The selected disk is erased completely and built from scratch.}"/>
+
+                <TextBlock Text="{l:T De=1 · Was soll installiert werden?, En=1 · What should be installed?}" Style="{StaticResource H2}" Margin="0,24,0,10"/>
+                <RadioButton x:Name="ModePsbbn" GroupName="mode" Style="{StaticResource Choice}" IsChecked="True" Checked="OnModeChanged">
+                    <StackPanel>
+                        <TextBlock Text="{l:T De=PSBBN mit HOSDMenu (empfohlen), En=PSBBN with HOSDMenu (recommended)}" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                   Text="{l:T De=Die komplette Oberfläche mit Spielesammlung\, Musik\, Filmen und Fotos. Braucht mindestens 32 GB., En=The complete interface with game collection\, music\, movies and photos. Needs at least 32 GB.}"/>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="ModeHosd" GroupName="mode" Style="{StaticResource Choice}" Checked="OnModeChanged">
+                    <StackPanel>
+                        <TextBlock Text="{l:T De=Nur HOSDMenu, En=HOSDMenu only}" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                   Text="{l:T De=Das klassische PS2-Menü mit Spielestart von der Festplatte\, ohne PSBBN., En=The classic PS2 menu that starts games from the drive\, without PSBBN.}"/>
+                    </StackPanel>
+                </RadioButton>
+
+                <Grid Margin="0,18,0,10">
+                    <TextBlock Text="{l:T De=2 · Welche Festplatte?, En=2 · Which disk?}" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                    <Button Content="{l:T De=Liste neu laden, En=Reload list}" HorizontalAlignment="Right" Click="OnReloadClick" Padding="10,4"/>
+                </Grid>
+                <TextBlock x:Name="DiskStatus" Foreground="{StaticResource Muted}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                <ItemsControl x:Name="DiskList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type l:DiskInfo}">
+                            <RadioButton GroupName="disk" Style="{StaticResource Choice}" IsEnabled="{Binding CanInstall}"
+                                         Checked="OnDiskChecked" Tag="{Binding}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding FriendlyName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Style="{StaticResource Label}" Margin="0,3,0,0" Text="{Binding Detail}"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding SizeText}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                </Grid>
+                            </RadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <CheckBox x:Name="AllowInternal" Margin="2,4,0,0" Click="OnAllowInternalClick"
+                          Content="{l:T De=Auch eingebaute Laufwerke zulassen (NVMe\, SATA), En=Also allow built-in disks (NVMe\, SATA)}"/>
+
+                <TextBlock Text="{l:T De=3 · Speicher aufteilen, En=3 · Divide the space}" Style="{StaticResource H2}" Margin="0,18,0,10"/>
+                <TextBlock x:Name="SpaceHint" Style="{StaticResource Body}" Foreground="{StaticResource Muted}" Margin="0,0,0,12"/>
+                <Grid x:Name="SizeGrid">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="96"/>
+                        <ColumnDefinition Width="40"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition/><RowDefinition/><RowDefinition/>
+                    </Grid.RowDefinitions>
+                    <StackPanel x:Name="MusicLabel" Margin="0,0,0,12">
+                        <TextBlock Text="{l:T De=Musik, En=Music}"/>
+                        <TextBlock Style="{StaticResource Label}" Text="{l:T De=Für die Musik-Sammlung von PSBBN., En=For the PSBBN music collection.}"/>
+                    </StackPanel>
+                    <TextBox x:Name="MusicBox" Grid.Column="1" VerticalAlignment="Top" TextAlignment="Right" TextChanged="OnSizeChanged" MaxLength="4" Padding="8,4"/>
+                    <TextBlock x:Name="MusicUnit" Grid.Column="2" Text="GB" VerticalAlignment="Top" Margin="8,7,0,0" Foreground="{StaticResource Muted}"/>
+
+                    <StackPanel x:Name="ContentsLabel" Grid.Row="1" Margin="0,0,0,12">
+                        <TextBlock Text="{l:T De=Filme und Fotos, En=Movies and photos}"/>
+                        <TextBlock Style="{StaticResource Label}" Text="{l:T De=Filme brauchen etwa 1\,3 GB pro Stunde., En=Movies need about 1.3 GB per hour.}"/>
+                    </StackPanel>
+                    <TextBox x:Name="ContentsBox" Grid.Row="1" Grid.Column="1" VerticalAlignment="Top" TextAlignment="Right" TextChanged="OnSizeChanged" MaxLength="4" Padding="8,4"/>
+                    <TextBlock x:Name="ContentsUnit" Grid.Row="1" Grid.Column="2" Text="GB" VerticalAlignment="Top" Margin="8,7,0,0" Foreground="{StaticResource Muted}"/>
+
+                    <StackPanel Grid.Row="2" Margin="0,0,0,12">
+                        <TextBlock Text="{l:T De=Reserve für PS2-Festplattenspiele, En=Reserve for PS2 hard disk games}"/>
+                        <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap"
+                                   Text="{l:T De=Nur nötig für Spiele\, die sich selbst auf die Festplatte installieren (z. B. Final Fantasy XI). Sonst 0., En=Only needed for games that install themselves to the hard disk (e.g. Final Fantasy XI). Otherwise 0.}"/>
+                    </StackPanel>
+                    <TextBox x:Name="ReserveBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Top" TextAlignment="Right" TextChanged="OnSizeChanged" MaxLength="4" Padding="8,4"/>
+                    <TextBlock Grid.Row="2" Grid.Column="2" Text="GB" VerticalAlignment="Top" Margin="8,7,0,0" Foreground="{StaticResource Muted}"/>
+                </Grid>
+                <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="14,11">
+                    <TextBlock x:Name="SpaceResult" Style="{StaticResource Body}"/>
+                </Border>
+
+                <TextBlock Text="{l:T De=4 · Bestätigen, En=4 · Confirm}" Style="{StaticResource H2}" Margin="0,20,0,10"/>
+                <Border Background="#2B1616" BorderBrush="#6B2A27" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                    <StackPanel>
+                        <TextBlock x:Name="EraseWarning" Style="{StaticResource Body}" Foreground="#FFB4AE"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <TextBlock x:Name="ConfirmPrompt" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <TextBox x:Name="ConfirmBox" Width="150" TextChanged="OnConfirmChanged" CharacterCasing="Upper"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="28,14">
+            <Grid>
+                <TextBlock x:Name="Problem" Foreground="{StaticResource Warn}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,300,0"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="{l:T De=Abbrechen, En=Cancel}" IsCancel="True" MinWidth="110" Margin="0,0,8,0"/>
+                    <Button x:Name="StartButton" Content="{l:T De=Löschen und einrichten, En=Erase and set up}" Style="{StaticResource Primary}"
+                            Click="OnStartClick" MinWidth="170" IsEnabled="False"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -20,7 +20,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-[[ -t 0 && -t 1 ]] || exit 1
+[[ "${PSBBN_HEADLESS:-0}" == "1" ]] || [[ -t 0 && -t 1 ]] || exit 1
 
 if [[ "$LAUNCHED_BY_MAIN" != "1" ]]; then
     echo "This script should not be run directly. Please run: PSBBN-Definitive-Patch.sh"
@@ -34,6 +34,7 @@ TOOLKIT_PATH="$(pwd)"
 SCRIPTS_DIR="${TOOLKIT_PATH}/scripts"
 . "${SCRIPTS_DIR}/platform/load.sh"
 HELPER_DIR="${SCRIPTS_DIR}/helper"
+. "${HELPER_DIR}/headless.sh"
 ASSETS_DIR="${SCRIPTS_DIR}/assets"
 LANG_DIR="${ASSETS_DIR}/lang"
 STORAGE_DIR="${SCRIPTS_DIR}/storage"
@@ -146,6 +147,7 @@ fi
 
 EXTRAS_SPLASH() {
 clear
+[[ "$HEADLESS" == "1" ]] && return 0
     cat << "EOF"
                                          _____     _                 
                                         |  ___|   | |                
@@ -161,6 +163,7 @@ EOF
 
 LINUX_SPLASH(){
     clear
+    [[ "$HEADLESS" == "1" ]] && return 0
     cat << "EOF"
 
                               ______  _____  _____   _     _                  
@@ -176,6 +179,7 @@ EOF
 
 SWAP_SPLASH(){
     clear
+    [[ "$HEADLESS" == "1" ]] && return 0
     cat << "EOF"
                 ______                   _              ______       _   _                  
                 | ___ \                 (_)             | ___ \     | | | |                 
@@ -192,6 +196,7 @@ EOF
 
 LANGUAGE_SPLASH(){
     clear
+    [[ "$HEADLESS" == "1" ]] && return 0
 cat << "EOF"
             _____ _                              _                                              
            /  __ \ |                            | |                                             
@@ -209,6 +214,7 @@ EOF
 
 SCREEN_SPLASH(){
     clear
+    [[ "$HEADLESS" == "1" ]] && return 0
 cat << "EOF"
           _____                            _____ _           _____      _   _   _                 
          /  ___|                          /  ___(_)         /  ___|    | | | | (_)
@@ -226,6 +232,7 @@ EOF
 
 CACHE_SPLASH(){
     clear
+    [[ "$HEADLESS" == "1" ]] && return 0
 cat << "EOF"
    _____ _                    ___       _              _____                  _____            _
   /  __ \ |                  / _ \     | |     ___    |_   _|                /  __ \          | |
@@ -267,7 +274,7 @@ error_msg() {
   echo "${UI_TEXT[ERROR_TROUBLE]}"
   echo "${UI_TEXT[TROUBLE_URL]}"
   echo
-  read -n 1 -s -r -p "${UI_TEXT[EXIT_KEY]}" </dev/tty
+  pause_key "${UI_TEXT[EXIT_KEY]}"
   echo
 }
 
@@ -343,7 +350,7 @@ exit_script() {
 }
 
 detect_drive() {
-    DEVICE=$(sudo blkid -t TYPE=exfat | grep OPL | awk -F: '{print $1}' | sed 's/[0-9]*$//')
+    DEVICE=$(find_ps2_drive)
 
     if [[ -z "$DEVICE" ]]; then
         echo "[X] Error: Unable to detect the PS2 drive" >> "${LOG_FILE}"
@@ -351,7 +358,7 @@ detect_drive() {
         echo
         echo "${UI_TEXT[ERROR_DETECT_DRIVE_4]}"
         echo
-        read -n 1 -s -r -p "${UI_TEXT[MENU_RETURN]}" </dev/tty
+        pause_key "${UI_TEXT[MENU_RETURN]}"
         return 1
     fi
 
@@ -960,7 +967,7 @@ option_one() {
     printf '  %s\n\n' "${UI_TEXT[PS2_LINUX_16]}"
     printf "==============================================================================================================\n\n"
     center_text "${UI_TEXT[CONTINUE]}"
-    read -n 1 -s -r -p "$text" </dev/tty
+    pause_key "$text"
 
 }
 
@@ -1135,7 +1142,7 @@ EOL
     echo
     center_text "${UI_TEXT[CONTINUE]}"
     echo
-    read -n 1 -s -r -p "$text" </dev/tty
+    pause_key "$text"
 
     clean_up || return 1
     echo clean up afterwards: >> "${LOG_FILE}"
@@ -1501,7 +1508,7 @@ option_three() {
 
     printf "==============================================================================================================\n\n"
     center_text "${UI_TEXT[CONTINUE]}"
-    read -n 1 -s -r -p "$text" </dev/tty
+    pause_key "$text"
 }
 
 option_four() {
@@ -1695,7 +1702,7 @@ option_four() {
     center_title "[✓] ${UI_TEXT[SCREEN_SIZE_3]}"
     center_text "${UI_TEXT[CONTINUE]}"
     echo
-    read -n 1 -s -r -p "$text" </dev/tty
+    pause_key "$text"
 }
 
 option_five() {
@@ -1739,7 +1746,7 @@ option_five() {
     center_title "[✓] ${UI_TEXT[CLEAR_CACHE]}"
     center_text "${UI_TEXT[CONTINUE]}"
     echo
-    read -n 1 -s -r -p "$text" </dev/tty
+    pause_key "$text"
 }
 
 clear

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <AssemblyName>PSBBN-Manager</AssemblyName>
+    <RootNamespace>PsbbnManager</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\scripts\assets\autorun.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <Product>PSBBN Manager</Product>
+    <Description>Windows front end for the PSBBN Definitive Project</Description>
+    <Copyright>GPL-3.0-or-later</Copyright>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Title databases from the main project, used to show proper game names. -->
+    <Content Include="..\..\scripts\assets\database\TitlesDB_PS2.csv" Link="data\TitlesDB_PS2.csv" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\scripts\assets\database\TitlesDB_PS1.csv" Link="data\TitlesDB_PS1.csv" CopyToOutputDirectory="PreserveNewest" />
+    <Resource Include="..\..\scripts\assets\autorun.ico" Link="app.ico" />
+  </ItemGroup>
+
+</Project>
